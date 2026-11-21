@@ -1,25 +1,29 @@
 package app.morning.glory
 
-import android.Manifest
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import app.morning.glory.core.extensions.permissionSnapshot
 import app.morning.glory.core.notifications.NotificationChannelType
+import app.morning.glory.core.onboarding.OnboardingPlan
+import app.morning.glory.core.onboarding.OnboardingStep
 import app.morning.glory.core.service.AlarmService
 import app.morning.glory.core.utils.AppAlarmManager
 import app.morning.glory.core.utils.AppPreferences
 import app.morning.glory.ui.alarm.AlarmActivity
 import app.morning.glory.ui.home.HomeScreen
+import app.morning.glory.ui.onboarding.OnboardingScreen
 import app.morning.glory.ui.theme.MorningGloryTheme
 
 class MainActivity : ComponentActivity() {
-    private val requestPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { /* Handle permission result */ }
+    /** Fixed for the whole onboarding run, so granting a permission mid-flow cannot shift pages. */
+    private var onboardingSteps: List<OnboardingStep> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -45,20 +49,54 @@ class MainActivity : ComponentActivity() {
 
         NotificationChannelType.createAllChannels(this)
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            requestNotificationPermission()
-        }
+        onboardingSteps = resolveOnboardingSteps(savedInstanceState)
 
         setContent {
             MorningGloryTheme {
-                HomeScreen()
+                var showOnboarding by rememberSaveable { mutableStateOf(onboardingSteps.isNotEmpty()) }
+
+                if (showOnboarding) {
+                    OnboardingScreen(
+                        steps = onboardingSteps,
+                        onFinish = {
+                            AppPreferences.onboardingCompleted = true
+                            showOnboarding = false
+                        }
+                    )
+                } else {
+                    HomeScreen()
+                }
             }
         }
     }
 
-    private fun requestNotificationPermission() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            requestPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putStringArrayList(
+            STATE_ONBOARDING_STEPS,
+            ArrayList(onboardingSteps.map { it.name })
+        )
+    }
+
+    /**
+     * The onboarding pages for this run: none once onboarding has been completed; the list saved
+     * before a rotation or process death if there is one; otherwise whatever the device still
+     * needs. If nothing is needed there is nothing to show, so onboarding counts as completed.
+     */
+    private fun resolveOnboardingSteps(savedInstanceState: Bundle?): List<OnboardingStep> {
+        if (AppPreferences.onboardingCompleted) return emptyList()
+
+        val restored = savedInstanceState?.getStringArrayList(STATE_ONBOARDING_STEPS)
+            ?.mapNotNull { name -> OnboardingStep.entries.firstOrNull { it.name == name } }
+
+        val steps = restored ?: OnboardingPlan.stepsFor(permissionSnapshot())
+        if (steps.isEmpty()) {
+            AppPreferences.onboardingCompleted = true
         }
+        return steps
+    }
+
+    private companion object {
+        const val STATE_ONBOARDING_STEPS = "onboarding_steps"
     }
 }

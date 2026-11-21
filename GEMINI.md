@@ -18,14 +18,26 @@ singletons for core logic.
   playback (`AppSoundPlayer`), haptic feedback (vibrations), and shows the alarm notification.
 - **`AppSoundPlayer`**: A unified class for handling audio playback (alarms and ringtone previews)
   using a single `MediaPlayer` instance.
+- **`RingtonePool` / `RingtoneRules`**: The single source of truth for which sounds exist and which
+  one rings. `RingtoneRules` is pure Kotlin (JVM-tested): the built-in default can be removed while
+  other sounds are saved and comes back when the last one is removed; a stale selection falls back to
+  the first visible sound. `RingtonePool` binds those rules to `AppPreferences`. The ringtone sheet,
+  `AlarmService` and the selection all go through it, so a hidden default can never ring.
+- **Onboarding** (`core/onboarding/`, `ui/onboarding/`): First-run flow of a welcome page and one
+  page per missing permission (notifications, full-screen alarm, battery). `OnboardingPlan` (pure,
+  JVM-tested) decides the pages from a `PermissionSnapshot`; if nothing is missing it is skipped.
+  Completion is stored in `AppPreferences.onboardingCompleted`.
 - **`AlarmActivity`**: A full-screen, edge-to-edge activity shown when an alarm triggers. It provides
   the UI for dismissal (including QR scanning) and snoozing, and blocks system navigation until
   handled.
 - **`NightClockView`**: A dedicated fullscreen bedside mode with immersive UI, adaptive scaling for
   various screen sizes, and gesture-based dimming controls.
-- **`SettingsView`**: A standalone screen for managing all app preferences and permissions.
-- **`MainActivity`**: The primary entry point, handling permissions, redirects for active alarms,
-  and hosting the `HomeScreen`.
+- **`SettingsView`**: A standalone, single-page screen for all app preferences and permissions,
+  built from grouped sections (`SettingsSection` / `SettingsRow` in `shared/components/`). A
+  Reliability section holds the permission rows, and an About row opens the About sheet (version,
+  links, licenses).
+- **`MainActivity`**: The primary entry point. It redirects to `AlarmActivity` while an alarm is
+  ringing, hosts the first-run onboarding, and otherwise hosts the `HomeScreen`.
 - **`ScannerActivity`**: A full-screen activity used to scan QR codes.
 
 ### Data Flow
@@ -75,8 +87,9 @@ singletons for core logic.
   Activities in `Activity`, and Compose functions should be UpperCamelCase.
 - **Threading**: Use `prepareAsync()` for `MediaPlayer` and handle service starts carefully to avoid
   blocking the main thread.
-- **Permissions**: Handle runtime permissions (especially POST_NOTIFICATIONS for Android 13+) in
-  `MainActivity`.
+- **Permissions**: First-run permission prompts live in the onboarding flow. Settings → Reliability
+  and the Home app bar chip are the way back to them later. Permission checks and settings intents
+  are shared helpers in `core/extensions/ContextExt.kt`.
 
 ## Project Structure
 
