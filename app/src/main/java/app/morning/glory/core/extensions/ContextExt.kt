@@ -1,9 +1,11 @@
 package app.morning.glory.core.extensions
 
 import android.Manifest
+import android.app.Activity
 import android.app.NotificationManager
 import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
@@ -13,10 +15,21 @@ import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import app.morning.glory.core.onboarding.PermissionSnapshot
+import app.morning.glory.core.onboarding.launchFirst
 
 fun Context.toast(message: String) {
     val toast = Toast.makeText(this, message, Toast.LENGTH_SHORT)
     toast.show()
+}
+
+/** The hosting [Activity], looking through any [ContextWrapper]s, or null if there is none. */
+fun Context.findActivity(): Activity? {
+    var context: Context? = this
+    while (context != null) {
+        if (context is Activity) return context
+        context = (context as? ContextWrapper)?.baseContext
+    }
+    return null
 }
 
 /** Opens [url] in whatever app handles it; says so in a toast if nothing does. */
@@ -40,17 +53,15 @@ fun Context.batteryOptimizationIntent(): Intent =
         data = "package:$packageName".toUri()
     }
 
+/** The battery exemption dialog, then the general battery settings if that is not supported. */
+fun Context.batteryOptimizationIntents(): List<Intent> = listOf(
+    batteryOptimizationIntent(),
+    Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+)
+
 fun Context.requestIgnoreBatteryOptimizations() {
-    try {
-        startActivity(batteryOptimizationIntent())
-    } catch (e: Exception) {
-        // Fallback to general battery settings if direct request is not supported/fails
-        try {
-            val intent = Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
-            startActivity(intent)
-        } catch (ex: Exception) {
-            toast("Could not open battery settings")
-        }
+    if (!launchFirst(batteryOptimizationIntents()) { startActivity(it) }) {
+        toast("Could not open battery settings")
     }
 }
 
@@ -81,18 +92,24 @@ fun Context.permissionSnapshot(): PermissionSnapshot = PermissionSnapshot(
     batteryUnrestricted = isIgnoringBatteryOptimizations()
 )
 
-private fun Context.appDetailsSettingsIntent(): Intent =
+fun Context.appDetailsSettingsIntent(): Intent =
     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
         data = "package:$packageName".toUri()
     }
 
+private fun Context.appNotificationSettingsIntent(): Intent =
+    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+        putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+    }
+
+/** The app's notification settings, then its app details page if that cannot be opened. */
+fun Context.notificationSettingsIntents(): List<Intent> =
+    listOf(appNotificationSettingsIntent(), appDetailsSettingsIntent())
+
 /** Opens this app's notification settings, falling back to its app details page. */
 fun Context.openNotificationSettings() {
     try {
-        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-            putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
-        }
-        startActivity(intent)
+        startActivity(appNotificationSettingsIntent())
     } catch (e: Exception) {
         startActivity(appDetailsSettingsIntent())
     }
@@ -107,6 +124,10 @@ fun Context.fullScreenIntentSettingsIntent(): Intent =
     } else {
         appDetailsSettingsIntent()
     }
+
+/** The full-screen access page, then the app details page if that cannot be opened. */
+fun Context.fullScreenIntentSettingsIntents(): List<Intent> =
+    listOf(fullScreenIntentSettingsIntent(), appDetailsSettingsIntent())
 
 fun Context.openFullScreenIntentSettings() {
     try {

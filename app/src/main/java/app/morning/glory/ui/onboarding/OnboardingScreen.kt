@@ -1,7 +1,6 @@
 package app.morning.glory.ui.onboarding
 
 import android.Manifest
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Build
 import androidx.activity.compose.BackHandler
@@ -28,14 +27,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import app.morning.glory.core.extensions.batteryOptimizationIntent
-import app.morning.glory.core.extensions.fullScreenIntentSettingsIntent
+import androidx.core.app.ActivityCompat
+import app.morning.glory.core.extensions.batteryOptimizationIntents
+import app.morning.glory.core.extensions.findActivity
+import app.morning.glory.core.extensions.fullScreenIntentSettingsIntents
+import app.morning.glory.core.extensions.notificationSettingsIntents
 import app.morning.glory.core.onboarding.OnboardingStep
+import app.morning.glory.core.onboarding.PermissionOutcome
+import app.morning.glory.core.onboarding.launchFirst
 
 /**
  * First-run flow: a welcome page, then one page per permission that is still missing, then a
@@ -62,18 +67,41 @@ fun OnboardingScreen(steps: List<OnboardingStep>, onFinish: () -> Unit) {
 
     BackHandler(enabled = index > 0) { back() }
 
+    // One request at a time: a second tap while the system dialog or a settings page is open
+    // would otherwise be answered at once and advance the flow behind it.
+    var requestInFlight by rememberSaveable { mutableStateOf(false) }
+    var rationaleBeforeRequest by rememberSaveable { mutableStateOf(false) }
+
     // Whatever the outcome of a request, the user chose to engage, so move on.
-    val notificationLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { next() }
     val settingsLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
-    ) { next() }
+    ) {
+        requestInFlight = false
+        next()
+    }
 
-    fun openSettings(intent: Intent) {
-        try {
-            settingsLauncher.launch(intent)
-        } catch (e: ActivityNotFoundException) {
+    fun openSettings(intents: List<Intent>) {
+        requestInFlight = true
+        if (!launchFirst(intents) { settingsLauncher.launch(it) }) {
+            requestInFlight = false
+            next()
+        }
+    }
+
+    fun rationaleNow(): Boolean? = context.findActivity()?.let {
+        ActivityCompat.shouldShowRequestPermissionRationale(it, Manifest.permission.POST_NOTIFICATIONS)
+    }
+
+    val notificationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        // If the system could not show its dialog because the permission was already permanently
+        // denied, "Allow" must lead to the only place it can be allowed. Unknown counts as "no".
+        val afterRationale = rationaleNow() ?: true
+        if (PermissionOutcome.needsSettings(granted, rationaleBeforeRequest, afterRationale)) {
+            openSettings(context.notificationSettingsIntents())
+        } else {
+            requestInFlight = false
             next()
         }
     }
@@ -110,10 +138,14 @@ fun OnboardingScreen(steps: List<OnboardingStep>, onFinish: () -> Unit) {
                         onBack = ::back,
                         onSkip = ::next,
                         onAllow = {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                                notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            } else {
-                                next()
+                            if (!requestInFlight) {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                                    requestInFlight = true
+                                    rationaleBeforeRequest = rationaleNow() ?: false
+                                    notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                                } else {
+                                    next()
+                                }
                             }
                         }
                     )
@@ -128,7 +160,7 @@ fun OnboardingScreen(steps: List<OnboardingStep>, onFinish: () -> Unit) {
                     PermissionBottomBar(
                         onBack = ::back,
                         onSkip = ::next,
-                        onAllow = { openSettings(context.fullScreenIntentSettingsIntent()) }
+                        onAllow = { if (!requestInFlight) openSettings(context.fullScreenIntentSettingsIntents()) }
                     )
                 }
 
@@ -141,7 +173,7 @@ fun OnboardingScreen(steps: List<OnboardingStep>, onFinish: () -> Unit) {
                     PermissionBottomBar(
                         onBack = ::back,
                         onSkip = ::next,
-                        onAllow = { openSettings(context.batteryOptimizationIntent()) }
+                        onAllow = { if (!requestInFlight) openSettings(context.batteryOptimizationIntents()) }
                     )
                 }
 

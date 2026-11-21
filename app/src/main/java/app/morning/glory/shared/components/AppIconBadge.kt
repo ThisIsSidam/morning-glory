@@ -17,8 +17,9 @@ import androidx.compose.ui.unit.dp
 import app.morning.glory.R
 
 /**
- * The app icon in a rounded square. It draws the launcher's foreground vector on the launcher's
- * background colour; the adaptive `mipmap` icon itself cannot be used with `painterResource`.
+ * The app icon in a rounded square. It draws the adaptive icon's foreground bitmap on the
+ * launcher's background colour; the adaptive `mipmap/ic_launcher` XML itself cannot be used with
+ * `painterResource`, but its foreground webp can (the alarm screen does the same).
  */
 @Composable
 fun AppIconBadge(modifier: Modifier = Modifier, size: Dp = 72.dp) {
@@ -30,7 +31,7 @@ fun AppIconBadge(modifier: Modifier = Modifier, size: Dp = 72.dp) {
         contentAlignment = Alignment.Center
     ) {
         Image(
-            painter = painterResource(R.drawable.ic_launcher_foreground),
+            painter = painterResource(R.mipmap.ic_launcher_foreground),
             contentDescription = null,
             modifier = Modifier.fillMaxSize()
         )
