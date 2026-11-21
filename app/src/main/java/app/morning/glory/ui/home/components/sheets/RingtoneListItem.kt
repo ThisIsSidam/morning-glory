@@ -39,7 +39,7 @@ fun RingtoneListItem(
             containerColor = if (active) {
                 MaterialTheme.colorScheme.primaryContainer
             } else {
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
+                MaterialTheme.colorScheme.surfaceContainerHigh
             },
             headlineColor = if (active) {
                 MaterialTheme.colorScheme.onPrimaryContainer

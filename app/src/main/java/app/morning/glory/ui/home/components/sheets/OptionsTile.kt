@@ -43,7 +43,7 @@ fun OptionsTile(
         ListItem(
             modifier = Modifier.clip(RoundedCornerShape(16.dp)),
             colors = ListItemDefaults.colors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 headlineColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 supportingColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
             ),

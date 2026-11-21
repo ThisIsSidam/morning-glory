@@ -36,6 +36,10 @@ singletons for core logic.
   built from grouped sections (`SettingsSection` / `SettingsRow` in `shared/components/`). A
   Reliability section holds the permission rows, and an About row opens the About sheet (version,
   links, licenses).
+  Tiles sit on `surfaceContainer` (`surfaceContainerHigh` inside sheets) and secondary buttons use
+  `secondaryContainer`; colours always come from `MaterialTheme.colorScheme`, never hard-coded
+  (guarded by `ThemeUsageSourceTest`). `SettingsRow` is a plain `Row` rather than a `ListItem` so
+  its content stays vertically centred for any number of text lines.
 - **`MainActivity`**: The primary entry point. It redirects to `AlarmActivity` while an alarm is
   ringing, hosts the first-run onboarding, and otherwise hosts the `HomeScreen`.
 - **`ScannerActivity`**: A full-screen activity used to scan QR codes.

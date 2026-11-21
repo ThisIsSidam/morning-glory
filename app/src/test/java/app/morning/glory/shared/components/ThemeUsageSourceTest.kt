@@ -1,0 +1,47 @@
+package app.morning.glory.shared.components
+
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Source-level guards (a JVM test cannot render Compose): they pin the look of the settings tiles
+ * and keep colours coming from the theme instead of being hard-coded.
+ */
+class ThemeUsageSourceTest {
+
+    private val root = File("src/main/java/app/morning/glory")
+
+    private fun kotlinFiles(vararg dirs: String): List<File> =
+        dirs.flatMap { File(root, it).walkTopDown().filter { f -> f.extension == "kt" }.toList() }
+
+    @Test
+    fun settingsRow_isNotAListItem() {
+        // Material3 ListItem top-aligns its leading and trailing content once there are two lines
+        // of text, which made rows with a two-line subtitle look different from the rest.
+        val source = File(root, "shared/components/SettingsRow.kt").readText()
+        assertTrue("SettingsRow must centre its content itself", !source.contains("ListItem("))
+        assertTrue(source.contains("Alignment.CenterVertically"))
+    }
+
+    @Test
+    fun tilesUseTheSurfaceContainerRoles_notAFadedSurfaceVariant() {
+        val offenders = kotlinFiles("shared", "ui")
+            .filter { it.readText().contains("surfaceVariant.copy(alpha = 0.5f)") }
+            .map { it.name }
+        assertEquals("tiles and buttons must use surfaceContainer / secondaryContainer", emptyList<String>(), offenders)
+    }
+
+    @Test
+    fun onboardingAndSettingsDeclareNoColours() {
+        val hardcoded = Regex("""Color\(\s*0x|Color\.(White|Black|Red|Green|Blue|Gray|Yellow|Cyan|Magenta)\b|colorResource|R\.color\.""")
+        val offenders = (kotlinFiles("ui/onboarding") + listOf(
+            File(root, "shared/components/SettingsRow.kt"),
+            File(root, "shared/components/SettingsSection.kt"),
+            File(root, "shared/components/PermissionStatus.kt"),
+            File(root, "ui/home/SettingsView.kt")
+        )).filter { hardcoded.containsMatchIn(it.readText()) }.map { it.name }
+        assertEquals("take colours from MaterialTheme.colorScheme", emptyList<String>(), offenders)
+    }
+}

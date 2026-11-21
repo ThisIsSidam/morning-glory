@@ -103,8 +103,8 @@ fun NapView(
         IconButton(
             onClick = { showEditSheet = true },
             colors = IconButtonDefaults.filledIconButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                contentColor = MaterialTheme.colorScheme.primary
+                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                contentColor = MaterialTheme.colorScheme.onSecondaryContainer
             ),
             modifier = Modifier
                 .padding(horizontal = 48.dp)

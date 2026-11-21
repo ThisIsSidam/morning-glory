@@ -3,7 +3,13 @@ package app.morning.glory.shared.components
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
@@ -11,8 +17,6 @@ import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.ListItem
-import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,30 +58,43 @@ fun SettingsRow(
     subtitle: String? = null,
     trailing: @Composable (() -> Unit)? = null
 ) {
-    ListItem(
+    // Not a Material3 ListItem: that top-aligns its icon and trailing content as soon as there
+    // are two lines of text, so rows with a long subtitle looked different from the rest.
+    Row(
         modifier = Modifier
+            .fillMaxWidth()
             .clip(groupShape(position))
-            .clickable(onClick = onClick),
-        colors = ListItemDefaults.colors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-            headlineColor = MaterialTheme.colorScheme.onSurfaceVariant,
-            supportingColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
-        ),
-        leadingContent = {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .clickable(onClick = onClick)
+            .heightIn(min = 72.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.width(16.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface
             )
-        },
-        headlineContent = {
-            Text(text = title, style = MaterialTheme.typography.bodyLarge)
-        },
-        supportingContent = subtitle?.let {
-            { Text(text = it, style = MaterialTheme.typography.bodySmall) }
-        },
-        trailingContent = trailing
-    )
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+        if (trailing != null) {
+            Spacer(modifier = Modifier.width(12.dp))
+            trailing()
+        }
+    }
 }
 
 /** A right-pointing chevron for rows that open something. */
@@ -136,8 +153,7 @@ fun <T> SettingsDropdownRow(
                 SettingsValueTrailing(value = label(selected), dropdown = true)
                 DropdownMenu(
                     expanded = expanded,
-                    onDismissRequest = { expanded = false },
-                    modifier = Modifier.background(MaterialTheme.colorScheme.surface)
+                    onDismissRequest = { expanded = false }
                 ) {
                     options.forEach { option ->
                         val isSelected = option == selected
@@ -146,7 +162,7 @@ fun <T> SettingsDropdownRow(
                                 Text(
                                     text = label(option),
                                     color = if (isSelected) {
-                                        MaterialTheme.colorScheme.primary
+                                        MaterialTheme.colorScheme.onPrimaryContainer
                                     } else {
                                         MaterialTheme.colorScheme.onSurface
                                     }
@@ -157,9 +173,7 @@ fun <T> SettingsDropdownRow(
                                 expanded = false
                             },
                             modifier = if (isSelected) {
-                                Modifier.background(
-                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)
-                                )
+                                Modifier.background(MaterialTheme.colorScheme.primaryContainer)
                             } else {
                                 Modifier
                             }
