@@ -1,5 +1,6 @@
 package app.morning.glory.ui.home
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -21,34 +22,39 @@ enum class HomeView(val title: String) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen() {
-    var showNightClock by remember { mutableStateOf(false) }
-    var showSettings by remember { mutableStateOf(false) }
+    var destination by remember { mutableStateOf(HomeDestination.HOME) }
     val pagerState = rememberPagerState { HomeView.entries.size }
 
-    if (showNightClock) {
-        NightClockView(onBack = { showNightClock = false })
-    } else if (showSettings) {
-        SettingsView(onBack = { showSettings = false })
-    } else {
-        Scaffold(
-            topBar = {
-                HomeAppBar(
-                    pagerState = pagerState,
-                    onClockClick = { showNightClock = true },
-                    onSettingsClick = { showSettings = true }
-                )
-            }
-        ) { innerPadding ->
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier.padding(innerPadding)
-            ) { page ->
+    // Settings and the night clock are drawn in place of the home screen, so the system has no
+    // back stack for them. Without this, Back would close the app instead of returning home.
+    BackHandler(enabled = destination != HomeDestination.HOME) {
+        destination.backTarget()?.let { destination = it }
+    }
 
-                val view = HomeView.entries[page]
+    when (destination) {
+        HomeDestination.NIGHT_CLOCK -> NightClockView(onBack = { destination = HomeDestination.HOME })
+        HomeDestination.SETTINGS -> SettingsView(onBack = { destination = HomeDestination.HOME })
+        HomeDestination.HOME -> {
+            Scaffold(
+                topBar = {
+                    HomeAppBar(
+                        pagerState = pagerState,
+                        onClockClick = { destination = HomeDestination.NIGHT_CLOCK },
+                        onSettingsClick = { destination = HomeDestination.SETTINGS }
+                    )
+                }
+            ) { innerPadding ->
+                HorizontalPager(
+                    state = pagerState,
+                    modifier = Modifier.padding(innerPadding)
+                ) { page ->
 
-                when (view) {
-                    HomeView.SLEEP -> SleepView()
-                    HomeView.NAP -> NapView()
+                    val view = HomeView.entries[page]
+
+                    when (view) {
+                        HomeView.SLEEP -> SleepView()
+                        HomeView.NAP -> NapView()
+                    }
                 }
             }
         }
