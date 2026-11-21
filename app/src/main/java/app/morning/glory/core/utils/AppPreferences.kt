@@ -272,6 +272,18 @@ object AppPreferences {
             ?: (7 * 60 + 30).minutes
         set(value) = prefs.edit { putDuration(LAST_USED_SLEEP_IN_DURATION_KEY, value) }
 
+    // -- -- Onboarding -- -- //
+
+    /**
+     * Set when the first-run onboarding is finished (or skipped because nothing needed granting).
+     */
+    const val ONBOARDING_COMPLETED_KEY = "onboarding_completed"
+    var onboardingCompleted: Boolean
+        get() = prefs.getBoolean(ONBOARDING_COMPLETED_KEY, false)
+        set(value) {
+            prefs.edit { putBoolean(ONBOARDING_COMPLETED_KEY, value) }
+        }
+
     // -- -- Vibration Preferences -- -- //
 
     const val VIBRATION_MODE_KEY = "vibration_mode"

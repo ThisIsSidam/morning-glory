@@ -12,6 +12,7 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import app.morning.glory.core.onboarding.PermissionSnapshot
 
 fun Context.toast(message: String) {
     val toast = Toast.makeText(this, message, Toast.LENGTH_SHORT)
@@ -71,6 +72,14 @@ fun Context.canUseFullScreenIntent(): Boolean =
     } else {
         true
     }
+
+/** A snapshot of the three accesses onboarding cares about, for [OnboardingPlan]. */
+fun Context.permissionSnapshot(): PermissionSnapshot = PermissionSnapshot(
+    sdkInt = Build.VERSION.SDK_INT,
+    notificationsGranted = hasNotificationPermission(),
+    fullScreenAllowed = canUseFullScreenIntent(),
+    batteryUnrestricted = isIgnoringBatteryOptimizations()
+)
 
 private fun Context.appDetailsSettingsIntent(): Intent =
     Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
