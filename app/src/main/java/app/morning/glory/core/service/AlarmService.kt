@@ -13,6 +13,7 @@ import android.os.VibratorManager
 import android.util.Log
 import androidx.annotation.RequiresApi
 import app.morning.glory.core.audio.AppSoundPlayer
+import app.morning.glory.core.audio.RingtonePool
 import app.morning.glory.core.extensions.applyLocalTime
 import app.morning.glory.core.notifications.AppNotificationManager
 import app.morning.glory.core.receivers.WakeCheckAlarmReceiver
@@ -118,17 +119,10 @@ class AlarmService : Service() {
         vibrator = null
     }
 
-    /// If randomize is on, we pick a random ringtone and play
-    /// If not, use the selected ringtone
+    /// RingtonePool decides what plays: a random visible sound if randomize is on,
+    /// otherwise the selected one (the default sound may have been removed by the user)
     private fun playAlarmSound() {
-        val ringtoneUri = if (AppPreferences.randomizeRingtones) {
-            val list = AppPreferences.getRingtoneList()
-            val allRingtones = list.map { it.uri } + AppSoundPlayer.getDefaultRingtoneUri(this)
-            allRingtones.random()
-        } else {
-            AppPreferences.selectedRingtone ?: AppSoundPlayer.getDefaultRingtoneUri(this)
-        }
-        appSoundPlayer.playAlarm(ringtoneUri)
+        appSoundPlayer.playAlarm(RingtonePool.pickForAlarm(this))
     }
 
     /// If running, stop the alarm sound and remove the foreground notification,

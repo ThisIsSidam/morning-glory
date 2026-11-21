@@ -199,6 +199,27 @@ object AppPreferences {
             prefs.edit { putBoolean(RANDOMIZE_RINGTONES_KEY, value) }
         }
 
+    // Has the user removed the built-in default sound? Only honoured while other sounds exist,
+    // see RingtoneRules. Go through RingtonePool rather than writing this directly.
+    const val DEFAULT_RINGTONE_HIDDEN_KEY = "default_ringtone_hidden"
+    var defaultRingtoneHidden: Boolean
+        get() = prefs.getBoolean(DEFAULT_RINGTONE_HIDDEN_KEY, false)
+        set(value) {
+            prefs.edit { putBoolean(DEFAULT_RINGTONE_HIDDEN_KEY, value) }
+        }
+
+    /**
+     * Saves the saved-ringtone list, the hidden-default flag and the selection in a single edit,
+     * so they can never be observed half-updated.
+     */
+    fun saveRingtoneState(saved: List<RingtoneInfo>, defaultHidden: Boolean, selected: Uri?) {
+        prefs.edit {
+            putString(RINGTONE_LIST_KEY, gson.toJson(saved))
+            putBoolean(DEFAULT_RINGTONE_HIDDEN_KEY, defaultHidden)
+            putString(SELECTED_RINGTONE_KEY, selected?.toString())
+        }
+    }
+
 
     // User customizable options
 
