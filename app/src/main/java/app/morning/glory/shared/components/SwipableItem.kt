@@ -22,6 +22,7 @@ import app.morning.glory.R
 fun SwipableItem(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
     content: @Composable () -> Unit
 ) {
     val state = rememberSwipeToDismissBoxState(
@@ -61,6 +62,8 @@ fun SwipableItem(
             }
         },
         modifier = modifier,
+        enableDismissFromStartToEnd = enabled,
+        enableDismissFromEndToStart = enabled,
         content = { content() }
     )
 }

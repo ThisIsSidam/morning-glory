@@ -25,8 +25,8 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -37,24 +37,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.morning.glory.core.audio.AppSoundPlayer
 import app.morning.glory.core.audio.RingtoneInfo
+import app.morning.glory.core.audio.RingtonePool
 import app.morning.glory.core.utils.AppPreferences
 import app.morning.glory.shared.components.SwipableItem
 
 @Composable
 fun RingtoneManagerSheetBody() {
     val context = LocalContext.current
-    val player = AppSoundPlayer(context)
-    val defInfo = RingtoneInfo(
-        name = "Acoustic Guitar (Default)",
-        uri = AppSoundPlayer.getDefaultRingtoneUri(context)
-    )
-    val savedRingtones = remember {
-        mutableStateListOf<RingtoneInfo>(
-            *AppPreferences.getRingtoneList().toTypedArray()
-        )
-    }
-    val selectedRingtone =
-        remember { mutableStateOf<Uri>(AppPreferences.selectedRingtone ?: defInfo.uri) }
+    val player = remember { AppSoundPlayer(context) }
+    val defaultUri = remember { RingtonePool.defaultInfo(context).uri }
+
+    // What the sheet shows comes from RingtonePool: the default row is just another entry that
+    // disappears when hidden and returns when the last other sound is removed.
+    var ringtones by remember { mutableStateOf(RingtonePool.visible(context)) }
+    var selectedUri by remember { mutableStateOf(RingtonePool.effectiveSelection(context)) }
+    var hasSaved by remember { mutableStateOf(AppPreferences.getRingtoneList().isNotEmpty()) }
     var playingUri by remember { mutableStateOf<Uri?>(null) }
     var randomizeOn by remember { mutableStateOf(AppPreferences.randomizeRingtones) }
 
@@ -85,13 +82,18 @@ fun RingtoneManagerSheetBody() {
 
     DisposableEffect(Unit) {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == AppPreferences.RINGTONE_LIST_KEY) {
-                savedRingtones.clear()
-                savedRingtones.addAll(AppPreferences.getRingtoneList())
-            } else if (key == AppPreferences.SELECTED_RINGTONE_KEY) {
-                selectedRingtone.value = AppPreferences.selectedRingtone ?: defInfo.uri
-            } else if (key == AppPreferences.RANDOMIZE_RINGTONES_KEY) {
-                randomizeOn = AppPreferences.randomizeRingtones
+            when (key) {
+                AppPreferences.RINGTONE_LIST_KEY,
+                AppPreferences.DEFAULT_RINGTONE_HIDDEN_KEY,
+                AppPreferences.SELECTED_RINGTONE_KEY -> {
+                    ringtones = RingtonePool.visible(context)
+                    selectedUri = RingtonePool.effectiveSelection(context)
+                    hasSaved = AppPreferences.getRingtoneList().isNotEmpty()
+                }
+
+                AppPreferences.RANDOMIZE_RINGTONES_KEY -> {
+                    randomizeOn = AppPreferences.randomizeRingtones
+                }
             }
         }
 
@@ -99,6 +101,15 @@ fun RingtoneManagerSheetBody() {
         onDispose {
             player.release()
             AppPreferences.unregisterListener(listener)
+        }
+    }
+
+    // A sound that is removed while its preview plays must not keep playing without a stop button
+    LaunchedEffect(ringtones) {
+        val playing = playingUri
+        if (playing != null && ringtones.none { it.uri == playing }) {
+            player.stop()
+            playingUri = null
         }
     }
 
@@ -116,37 +127,27 @@ fun RingtoneManagerSheetBody() {
         LazyColumn(
             contentPadding = PaddingValues(vertical = 8.dp)
         ) {
-            item {
-                RingtoneListItem(
-                    ringtoneInfo = defInfo,
-                    isPlaying = playingUri == defInfo.uri,
-                    isSelected = selectedRingtone.value == defInfo.uri,
-                    isRandomizeOn = randomizeOn,
-                    trailingAction = {
-                        if (playingUri == defInfo.uri) {
-                            player.stop()
-                            playingUri = null
+            items(ringtones, key = { it.uri.toString() }) { ringtoneInfo ->
+                val isDefault = ringtoneInfo.uri == defaultUri
+                SwipableItem(
+                    // The default can only be swiped away while another sound exists
+                    enabled = !isDefault || hasSaved,
+                    onDismiss = {
+                        if (isDefault) {
+                            RingtonePool.hideDefault(context)
                         } else {
-                            player.playPreview(defInfo.uri)
-                            playingUri = defInfo.uri
+                            RingtonePool.remove(context, ringtoneInfo)
                         }
                     },
                     modifier = Modifier
-                        .padding(horizontal = 16.dp, vertical = 6.dp)
-                        .clip(RoundedCornerShape(16.dp))
-                )
-            }
-            items(savedRingtones, key = { it.uri }) { ringtoneInfo ->
-                SwipableItem(
-                    onDismiss = { AppPreferences.removeRingtone(ringtoneInfo) },
-                    modifier = Modifier
+                        .animateItem()
                         .padding(horizontal = 16.dp, vertical = 6.dp)
                         .clip(RoundedCornerShape(16.dp))
                 ) {
                     RingtoneListItem(
                         ringtoneInfo = ringtoneInfo,
                         isPlaying = playingUri == ringtoneInfo.uri,
-                        isSelected = selectedRingtone.value == ringtoneInfo.uri,
+                        isSelected = selectedUri == ringtoneInfo.uri,
                         isRandomizeOn = randomizeOn,
                         trailingAction = {
                             if (playingUri == ringtoneInfo.uri) {
@@ -190,10 +191,10 @@ fun RingtoneManagerSheetBody() {
             modifier = Modifier.padding(horizontal = 16.dp)
         )
 
-        if (savedRingtones.isNotEmpty()) {
+        if (hasSaved) {
             Spacer(modifier = Modifier.padding(top = 8.dp))
             Text(
-                text = "Swipe to remove a ringtone",
+                text = "Swipe to remove a sound",
                 style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.padding(8.dp)
             )

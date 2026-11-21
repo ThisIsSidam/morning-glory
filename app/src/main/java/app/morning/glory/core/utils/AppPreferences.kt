@@ -172,12 +172,6 @@ object AppPreferences {
         }
     }
 
-    fun removeRingtone(ringtone: RingtoneInfo) {
-        val list = getRingtoneList().toMutableList()
-        val newList = list.filter { it.uri != ringtone.uri }
-        saveRingtoneList(newList)
-    }
-
     private fun saveRingtoneList(list: List<RingtoneInfo>) {
         val json = gson.toJson(list)
         prefs.edit { putString(RINGTONE_LIST_KEY, json) }

@@ -10,10 +10,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import app.morning.glory.R
 import app.morning.glory.core.audio.RingtoneInfo
-import app.morning.glory.core.utils.AppPreferences
+import app.morning.glory.core.audio.RingtonePool
 
 @Composable
 fun RingtoneListItem(
@@ -24,13 +25,14 @@ fun RingtoneListItem(
     trailingAction: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val active = isSelected || isRandomizeOn
     ListItem(
         modifier = modifier
             .fillMaxWidth()
             .clickable {
                 if (!active) {
-                    AppPreferences.selectedRingtone = ringtoneInfo.uri
+                    RingtonePool.select(context, ringtoneInfo)
                 }
             },
         colors = ListItemDefaults.colors(
