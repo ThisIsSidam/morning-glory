@@ -1,10 +1,15 @@
 package app.morning.glory.core.extensions
 
+import android.Manifest
+import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 
 fun Context.toast(message: String) {
@@ -18,12 +23,15 @@ fun Context.isIgnoringBatteryOptimizations(): Boolean {
     return powerManager.isIgnoringBatteryOptimizations(packageName)
 }
 
+/** The system screen/dialog that lets the user exempt this app from battery optimization. */
+fun Context.batteryOptimizationIntent(): Intent =
+    Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+        data = "package:$packageName".toUri()
+    }
+
 fun Context.requestIgnoreBatteryOptimizations() {
     try {
-        val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
-            data = "package:$packageName".toUri()
-        }
-        startActivity(intent)
+        startActivity(batteryOptimizationIntent())
     } catch (e: Exception) {
         // Fallback to general battery settings if direct request is not supported/fails
         try {
@@ -32,5 +40,59 @@ fun Context.requestIgnoreBatteryOptimizations() {
         } catch (ex: Exception) {
             toast("Could not open battery settings")
         }
+    }
+}
+
+/** POST_NOTIFICATIONS is only a runtime permission from Android 13; before that it is granted. */
+fun Context.hasNotificationPermission(): Boolean =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.POST_NOTIFICATIONS
+        ) == PackageManager.PERMISSION_GRANTED
+    } else {
+        true
+    }
+
+/** Full-screen intents are a special access the user can revoke from Android 14; before that, allowed. */
+fun Context.canUseFullScreenIntent(): Boolean =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        getSystemService(NotificationManager::class.java).canUseFullScreenIntent()
+    } else {
+        true
+    }
+
+private fun Context.appDetailsSettingsIntent(): Intent =
+    Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
+        data = "package:$packageName".toUri()
+    }
+
+/** Opens this app's notification settings, falling back to its app details page. */
+fun Context.openNotificationSettings() {
+    try {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+            putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        }
+        startActivity(intent)
+    } catch (e: Exception) {
+        startActivity(appDetailsSettingsIntent())
+    }
+}
+
+/** The "full-screen intents" special access page (Android 14+), otherwise the app details page. */
+fun Context.fullScreenIntentSettingsIntent(): Intent =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+        Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT).apply {
+            data = "package:$packageName".toUri()
+        }
+    } else {
+        appDetailsSettingsIntent()
+    }
+
+fun Context.openFullScreenIntentSettings() {
+    try {
+        startActivity(fullScreenIntentSettingsIntent())
+    } catch (e: Exception) {
+        startActivity(appDetailsSettingsIntent())
     }
 }

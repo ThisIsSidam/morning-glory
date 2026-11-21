@@ -1,6 +1,8 @@
 package app.morning.glory.ui.home
 
+import android.content.Context
 import android.content.Intent
+import android.os.Build
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -19,8 +21,10 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.MoreTime
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material.icons.filled.QrCode
+import androidx.compose.material.icons.filled.ScreenLockPortrait
 import androidx.compose.material.icons.filled.Snooze
 import androidx.compose.material.icons.filled.Timelapse
 import androidx.compose.material.icons.filled.Vibration
@@ -35,7 +39,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -47,19 +50,19 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import app.morning.glory.core.extensions.canUseFullScreenIntent
+import app.morning.glory.core.extensions.hasNotificationPermission
 import app.morning.glory.core.extensions.isIgnoringBatteryOptimizations
+import app.morning.glory.core.extensions.openFullScreenIntentSettings
+import app.morning.glory.core.extensions.openNotificationSettings
 import app.morning.glory.core.extensions.requestIgnoreBatteryOptimizations
-import app.morning.glory.core.extensions.toast
 import app.morning.glory.core.utils.AppPreferences
-import app.morning.glory.shared.components.GroupPosition
+import app.morning.glory.shared.components.PermissionStatusRow
 import app.morning.glory.shared.components.SettingsChevron
 import app.morning.glory.shared.components.SettingsDropdownRow
 import app.morning.glory.shared.components.SettingsRow
 import app.morning.glory.shared.components.SettingsSection
-import app.morning.glory.shared.components.SettingsValueTrailing
+import app.morning.glory.shared.components.rememberResumedCheck
 import app.morning.glory.ui.home.components.sheets.QRCodeManagerSheetBody
 import app.morning.glory.ui.home.components.sheets.RingtoneManagerSheetBody
 
@@ -73,7 +76,8 @@ enum class SettingsSheet {
 @Composable
 fun SettingsView(onBack: () -> Unit) {
     val context = LocalContext.current
-    val isInitiallyUnrestricted = remember { context.isIgnoringBatteryOptimizations() }
+    // Computed once, so the section does not jump around when the user grants something
+    val reliabilityNeedsAttention = remember { context.reliabilityNeedsAttention() }
     var showSettingsSheet by remember { mutableStateOf(SettingsSheet.NONE) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -128,7 +132,7 @@ fun SettingsView(onBack: () -> Unit) {
 
             // Reliability is at the top when attention is required..
             // If not, it is placed after the other sections.
-            if (!isInitiallyUnrestricted) {
+            if (reliabilityNeedsAttention) {
                 ReliabilitySection()
             }
 
@@ -218,7 +222,7 @@ fun SettingsView(onBack: () -> Unit) {
                 }
             }
 
-            if (isInitiallyUnrestricted) {
+            if (!reliabilityNeedsAttention) {
                 ReliabilitySection()
             }
 
@@ -257,48 +261,57 @@ fun SettingsView(onBack: () -> Unit) {
     }
 }
 
+/**
+ * True while any access the alarm depends on is missing. The notification and full-screen rows
+ * only exist on the Android versions that have those permissions.
+ */
+private fun Context.reliabilityNeedsAttention(): Boolean =
+    (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !hasNotificationPermission()) ||
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && !canUseFullScreenIntent()) ||
+            !isIgnoringBatteryOptimizations()
+
 @Composable
 private fun ReliabilitySection() {
-    SettingsSection("Reliability") {
-        row { position -> BatteryRow(position) }
-    }
-}
-
-@Composable
-private fun BatteryRow(position: GroupPosition) {
     val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var isIgnoringBatteryOptimizations by remember { mutableStateOf(context.isIgnoringBatteryOptimizations()) }
+    val notificationsAllowed by rememberResumedCheck { context.hasNotificationPermission() }
+    val fullScreenAllowed by rememberResumedCheck { context.canUseFullScreenIntent() }
+    val batteryUnrestricted by rememberResumedCheck { context.isIgnoringBatteryOptimizations() }
 
-    DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                isIgnoringBatteryOptimizations = context.isIgnoringBatteryOptimizations()
+    SettingsSection("Reliability") {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            row { position ->
+                PermissionStatusRow(
+                    title = "Notifications",
+                    subtitle = "Needed to wake you and show the dismiss screen",
+                    icon = Icons.Default.Notifications,
+                    position = position,
+                    granted = notificationsAllowed,
+                    onRequest = { context.openNotificationSettings() }
+                )
             }
         }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycleOwner.lifecycle.removeObserver(observer)
-        }
-    }
-
-    SettingsRow(
-        title = "Battery Optimization",
-        subtitle = "Recommended for reliable alarm triggering",
-        icon = Icons.Default.BatteryAlert,
-        position = position,
-        onClick = {
-            if (!isIgnoringBatteryOptimizations) {
-                context.requestIgnoreBatteryOptimizations()
-            } else {
-                context.toast("No Action Needed")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            row { position ->
+                PermissionStatusRow(
+                    title = "Full-screen alarm",
+                    subtitle = "Lets the alarm open over your lock screen",
+                    icon = Icons.Default.ScreenLockPortrait,
+                    position = position,
+                    granted = fullScreenAllowed,
+                    onRequest = { context.openFullScreenIntentSettings() }
+                )
             }
-        },
-        trailing = {
-            SettingsValueTrailing(
-                value = if (isIgnoringBatteryOptimizations) "Unrestricted" else "Allow",
-                dropdown = false
+        }
+        row { position ->
+            PermissionStatusRow(
+                title = "Battery Optimization",
+                subtitle = "Recommended for reliable alarm triggering",
+                icon = Icons.Default.BatteryAlert,
+                position = position,
+                granted = batteryUnrestricted,
+                grantedLabel = "Unrestricted",
+                onRequest = { context.requestIgnoreBatteryOptimizations() }
             )
         }
-    )
+    }
 }

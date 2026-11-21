@@ -1,11 +1,5 @@
 package app.morning.glory.ui.home.components
 
-import android.Manifest
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.net.Uri
-import android.os.Build
-import android.provider.Settings
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -46,10 +40,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import app.morning.glory.core.extensions.hasNotificationPermission
+import app.morning.glory.core.extensions.openNotificationSettings
 import app.morning.glory.ui.home.HomeView
 import kotlinx.coroutines.launch
 
@@ -65,13 +60,13 @@ fun HomeAppBar(
     val lifecycleOwner = LocalLifecycleOwner.current
 
     var hasNotificationPermission by remember {
-        mutableStateOf(checkNotificationPermission(context))
+        mutableStateOf(context.hasNotificationPermission())
     }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                hasNotificationPermission = checkNotificationPermission(context)
+                hasNotificationPermission = context.hasNotificationPermission()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
@@ -94,7 +89,7 @@ fun HomeAppBar(
                             .clip(RoundedCornerShape(12.dp))
                             .background(MaterialTheme.colorScheme.errorContainer)
                             .clickable {
-                                requestNotificationPermission(context)
+                                context.openNotificationSettings()
                             }
                             .padding(8.dp)
                     ) {
@@ -190,31 +185,4 @@ fun HomeTab(
                 }
             )
     )
-}
-
-private fun checkNotificationPermission(context: android.content.Context): Boolean {
-    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        ContextCompat.checkSelfPermission(
-            context,
-            Manifest.permission.POST_NOTIFICATIONS
-        ) == PackageManager.PERMISSION_GRANTED
-    } else {
-        true
-    }
-}
-
-private fun requestNotificationPermission(context: android.content.Context) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        try {
-            val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-            }
-            context.startActivity(intent)
-        } catch (e: Exception) {
-            val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).apply {
-                data = Uri.fromParts("package", context.packageName, null)
-            }
-            context.startActivity(intent)
-        }
-    }
 }
