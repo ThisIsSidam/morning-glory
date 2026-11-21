@@ -2,6 +2,7 @@ package app.morning.glory.core.extensions
 
 import android.Manifest
 import android.app.NotificationManager
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -15,6 +16,15 @@ import androidx.core.net.toUri
 fun Context.toast(message: String) {
     val toast = Toast.makeText(this, message, Toast.LENGTH_SHORT)
     toast.show()
+}
+
+/** Opens [url] in whatever app handles it; says so in a toast if nothing does. */
+fun Context.openUrl(url: String) {
+    try {
+        startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+    } catch (e: ActivityNotFoundException) {
+        toast("No app can open this link")
+    }
 }
 
 
