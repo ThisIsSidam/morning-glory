@@ -24,7 +24,10 @@ singletons for core logic.
   the first visible sound. `RingtonePool` binds those rules to `AppPreferences`. The ringtone sheet,
   `AlarmService` and the selection all go through it, so a hidden default can never ring.
 - **Onboarding** (`core/onboarding/`, `ui/onboarding/`): First-run flow of a welcome page and one
-  page per missing permission (notifications, full-screen alarm, battery). `OnboardingPlan` (pure,
+  page per missing permission (notifications, full-screen alarm, battery). The welcome page shows
+  the logo top left and about half an analog clock peeking in top right (`WelcomeClock`, real
+  device time, one-second ticking second hand; hand angles and placement are pure and tested in
+  `ClockGeometry.kt`; static when system animations are off). `OnboardingPlan` (pure,
   JVM-tested) decides the pages from a `PermissionSnapshot`; if nothing is missing it is skipped.
   Completion is stored in `AppPreferences.onboardingCompleted`.
 - **`AlarmActivity`**: A full-screen, edge-to-edge activity shown when an alarm triggers. It provides
