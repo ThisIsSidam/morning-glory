@@ -27,9 +27,15 @@ you to decide.
 * **QR Code Lock:** For the heavy sleepers! To dismiss an alarm, you must scan a pre-selected QR
   code. Place it in another room to force yourself out of bed.
 
+* **Your Own Alarm Screen:** Settings → Alarm screen lets you choose how the wake-up screen looks,
+  with a live preview.
+    * **Backgrounds:** premade gradients and patterns, or your own photo with an adjustable blur.
+      Every pattern can stay still or move gently.
+    * **Clocks:** digital, stacked or analog.
+    * **Stop and snooze:** pill buttons, slide to stop, or one big round button.
+
 ## Upcoming Features
 
-* **Custom Alarm Screen Image:** Personalize your wake-up screen by adding your own image.
 * **NFC locks:** Another way to lock the dismiss button by having to tap an NFC tag.
 * **Weekday Modes:** Selection of specific days to repeat the alarm on.
 

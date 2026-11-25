@@ -25,20 +25,60 @@ singletons for core logic.
   `AlarmService` and the selection all go through it, so a hidden default can never ring.
 - **Onboarding** (`core/onboarding/`, `ui/onboarding/`): First-run flow of a welcome page and one
   page per missing permission (notifications, full-screen alarm, battery). The welcome page shows
-  the logo top left and about half an analog clock peeking in top right (`WelcomeClock`, real
-  device time, one-second ticking second hand; hand angles and placement are pure and tested in
-  `ClockGeometry.kt`; static when system animations are off). `OnboardingPlan` (pure,
-  JVM-tested) decides the pages from a `PermissionSnapshot`; if nothing is missing it is skipped.
-  Completion is stored in `AppPreferences.onboardingCompleted`.
+  the logo top left and a big six-petal flower peeking in top right (`WelcomeFlower`, drawn by the
+  shared `shared/flower/FlowerArt.kt`; it turns once every two minutes with the inner ring turning
+  the other way; the angles are pure and tested in `FlowerGeometry`, the placement in
+  `FlowerPlacement`; static when system animations are off, see `animationsEnabled()`).
+  `OnboardingPlan` (pure, JVM-tested) decides the pages from a `PermissionSnapshot`; if nothing is
+  missing it is skipped. Completion is stored in `AppPreferences.onboardingCompleted`.
+- **Theme** (`ui/theme/`): Material You dynamic colour on Android 12+. Older phones, or dynamic
+  colour off, get the fallback scheme in `Color.kt` (`FlowerDarkScheme` / `FlowerLightScheme`), a
+  sky-blue tonal scheme generated with Material's own `SchemeTonalSpot` from the flower's colour.
+  These are the only colour literals allowed in the app; `FallbackSchemeTest` checks the WCAG
+  contrast of the text pairs and `ThemeUsageSourceTest` that nothing else declares a colour.
+- **Alarm screen look** (`core/alarmscreen/`, `ui/alarm/`, `ui/home/AlarmScreenSettingsView.kt`):
+  Settings → Alarm screen lets the user choose a background, a clock and the stop/snooze controls.
+  `AlarmScreenStyle` (pure, JVM-tested) holds the choice and is stored by
+  `AppPreferences.alarmScreenStyle` (`alarm_bg`, `alarm_bg_blur`, `alarm_clock`, `alarm_controls`,
+  unknown or missing values fall back to today's look: theme gradient, digital clock, pill
+  buttons; there is no date on the alarm screen, by choice). Backgrounds are
+  `AlarmBackground.Gradient` (`GradientPreset`, colours are `ThemeColor` roles resolved against the
+  scheme, never literals), `Pattern(preset, animated)` (`PatternPreset`; the geometry is pure in
+  `PatternGeometry`) or `Image`. A pattern is stored as `pattern:<key>` or `pattern:<key>:animated`,
+  so every pattern can be still or moving, set by one "Animate the pattern" switch that keeps the
+  chosen preset. Each pattern moves its own way (`PatternMotion`, pure and tested: the flower turns
+  with its inner ring counter-rotating, blooms turn with neighbours opposite, dots carry a travelling
+  brightness wave, waves drift in alternating directions, rings ripple outward) as slow seamless
+  loops. A pattern only moves when it is set to animate AND the system's animations are on
+  (`animationsEnabled()`); swatches in the settings page never move. The clock is one `Long` state
+  (`rememberPatternClock`, quantized to about 30 fps) read in the draw phase only, so a frame
+  redraws the backdrop's own layer without recomposing anything. `AlarmPatterns.kt` builds each
+  pattern's painter once per size in `drawWithCache` (blooms stamp one flower bitmap; dots reuse one
+  paint; waves paint each layer's visible strip once, `PatternGeometry.waveBottoms`), because
+  stacking translucent full-screen layers was the one thing that cost real GPU time. The custom image goes through the system
+  Photo Picker, is downscaled to 1920 px with its EXIF rotation applied and kept as one private
+  JPEG (`AlarmImageStore`, maths in `ImageMath`), so the alarm never depends on the original photo
+  or a storage permission. Blur is `Modifier.blur` on Android 12+ and a shrink-and-stretch soft
+  fallback below; over an image a `scrim` layer keeps the text readable. Clocks are digital,
+  stacked and analog (`AlarmClock`; the analog dial is the shared `shared/clock/AnalogClock`).
+  Controls are pills, slide-to-stop (`SlideToStop`) and a round
+  pulsing button (`AlarmControls`); with a QR code set, Stop becomes "Scan to dismiss" in all three
+  (`StopAction`). `AlarmScreenLayout` measures the logo and the controls first and scales the clock
+  to what is left (`planAlarmLayout`, pure and tested), so the buttons are never pushed off a short
+  screen. The alarm screen is always drawn in the dark scheme. The settings page shows the real
+  `AlarmScreen` scaled into a small frame, saves every choice at once, and "Preview full screen"
+  opens `AlarmActivity` with `PREVIEW_EXTRA_KEY`, which never binds `AlarmService`, never sets
+  the lock-screen flags and just closes on Stop/Snooze (`AlarmScreenSourceTest`).
 - **`AlarmActivity`**: A full-screen, edge-to-edge activity shown when an alarm triggers. It provides
   the UI for dismissal (including QR scanning) and snoozing, and blocks system navigation until
-  handled.
+  handled. Its look comes from the user's `AlarmScreenStyle` (see "Alarm screen look").
 - **`NightClockView`**: A dedicated fullscreen bedside mode with immersive UI, adaptive scaling for
   various screen sizes, and gesture-based dimming controls.
 - **`SettingsView`**: A standalone, single-page screen for all app preferences and permissions,
   built from grouped sections (`SettingsSection` / `SettingsRow` in `shared/components/`). A
-  Reliability section holds the permission rows, and an About row opens the About sheet (version,
-  links, licenses).
+  Reliability section holds the permission rows, an "Alarm screen" row opens the alarm look page
+  (`HomeDestination.ALARM_SCREEN`, Back returns to Settings), and an About row opens the About
+  sheet (version, links, licenses).
   Tiles sit on `surfaceContainer` (`surfaceContainerHigh` inside sheets) and secondary buttons use
   `secondaryContainer`; colours always come from `MaterialTheme.colorScheme`, never hard-coded
   (guarded by `ThemeUsageSourceTest`). `SettingsRow` is a plain `Row` rather than a `ListItem` so
@@ -87,7 +127,13 @@ singletons for core logic.
 - Follow the established theme in `ui/theme/`.
 - Use the shared components in `shared/components/` for consistency.
 - **Immersive Mode**: Full-screen views like the Night Clock utilize `WindowInsetsControllerCompat` to hide system bars and `FLAG_KEEP_SCREEN_ON` to prevent timeouts.
-- **Adaptive Scaling**: Use `BoxWithConstraints` and dynamic scale factors to ensure UI elements scale elegantly from small phones to large tablets.
+- **Adaptive Scaling**: Use `BoxWithConstraints` and dynamic scale factors to ensure UI elements scale elegantly from small phones to large tablets. The alarm screen instead fits its clock to the space the logo and buttons leave (`AlarmScreenLayout`).
+- **Touch in previews**: A scaled, non-interactive preview must not consume pointer events (that
+  made swatches untappable and blocked scrolling); an empty `pointerInput` overlay stops the
+  content below from reacting while events still reach the parent
+  (`AlarmScreenSettingsViewSourceTest`).
+- **Android decoder**: `BitmapFactory.decodeStream` returns null with `inJustDecodeBounds`; read the
+  size from the options (`AlarmImageStoreSourceTest`).
 
 ### Alarm Logic
 
@@ -118,5 +164,4 @@ singletons for core logic.
 
 ## Future Roadmap
 
-- **Custom Images**: Allowing users to set a custom background for the `AlarmScreen`.
 - **NFC Support**: Implementing NFC tag scanning as an alternative dismissal method.
