@@ -45,14 +45,17 @@ fun isMajorTick(index: Int): Boolean = index % 5 == 0
 /** All values are in the unit of the screen size they were computed from (dp). */
 data class ClockPlacement(val radius: Float, val centerX: Float, val centerY: Float)
 
-private const val FULL_RADIUS = 112f
-private const val RIGHT_INSET = 28f
-private const val CENTER_Y = 84f
-private const val MAX_HEIGHT_SHARE = 0.26f
+private const val WIDTH_SHARE = 0.52f
+private const val MAX_HEIGHT_SHARE = 0.25f
+private const val RIGHT_INSET_OF_RADIUS = 0.25f
+private const val CENTER_Y_SHARE = 0.30f
 
-/** A dial about half cut off by the right edge, shrunk on short screens so it stays in the top half. */
+/**
+ * A big dial sitting in the free space above the welcome text, about a third cut off by the right
+ * edge. Its radius follows the screen width, so its left edge stays right of the logo in the top
+ * left corner (at 0.35 of the width), and is capped by the height so it stays above the text.
+ */
 fun clockPlacement(width: Float, height: Float): ClockPlacement {
-    val radius = min(FULL_RADIUS, height * MAX_HEIGHT_SHARE)
-    val scale = radius / FULL_RADIUS
-    return ClockPlacement(radius, width - RIGHT_INSET * scale, CENTER_Y * scale)
+    val radius = min(width * WIDTH_SHARE, height * MAX_HEIGHT_SHARE)
+    return ClockPlacement(radius, width - RIGHT_INSET_OF_RADIUS * radius, height * CENTER_Y_SHARE)
 }
