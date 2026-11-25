@@ -14,7 +14,7 @@ data class ScanFrame(val left: Int, val top: Int, val size: Int) {
 
 private const val WIDTH_SHARE = 0.74f
 private const val MAX_HEIGHT_SHARE = 0.40f
-private const val TOP_SHARE = 0.12f
+private const val TOP_SHARE = 0.17f
 
 /** A centred square in the upper part of the container, limited by width and by height. */
 fun scanFrameFor(containerWidth: Int, containerHeight: Int): ScanFrame {

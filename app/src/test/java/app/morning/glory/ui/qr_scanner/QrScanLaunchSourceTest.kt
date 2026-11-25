@@ -51,4 +51,16 @@ class QrScanLaunchSourceTest {
             Regex("""requestInFlight = false""").findAll(s).count() >= 2
         )
     }
+
+    @Test
+    fun theSheetMessageMatchesWhatTheDecoderReads() {
+        // The bottom sheet tells the user they can scan any QR code or barcode. That is only true
+        // while no format filter is set (zxing then tries QR, Data Matrix, Aztec, PDF417, MaxiCode
+        // and all the 1D barcodes), so changing the filter means changing the copy.
+        val helper = File(root, "ui/qr_scanner/QrScanLauncher.kt").readText()
+        assertTrue(helper.contains("setDesiredBarcodeFormats(ScanOptions.ALL_CODE_TYPES)"))
+        val strings = File("src/main/res/values/strings.xml").readText()
+        assertTrue(strings.contains("""name="scanner_sheet_title">Scan any QR code or barcode"""))
+        assertTrue(strings.contains("""name="scanner_sheet_formats">"""))
+    }
 }

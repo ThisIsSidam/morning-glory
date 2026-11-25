@@ -1,17 +1,19 @@
 package app.morning.glory.ui.qr_scanner
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
@@ -22,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -33,7 +36,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -47,13 +49,16 @@ private val BRACKET_ARM = 36.dp
 private val BRACKET_STROKE = 4.dp
 private val CONTROL_SIZE = 56.dp
 private val FRAME_TO_CONTROLS = 28.dp
-private val CONTROLS_TO_HINT = 24.dp
+private val CONTROLS_GAP = 32.dp
+private val SHEET_RADIUS = 28.dp
+private const val HANDLE_ALPHA = 0.4f
 private const val SCRIM_ALPHA = 0.6f
 
 /**
  * The scanner: [camera] full screen, a dimmed scrim with a rounded cutout and corner brackets
- * over it, and below the cutout a close button on the left, the torch on the right and a hint.
- * [camera] must fill the same space so the cutout is the area that gets decoded.
+ * over it, the close and torch buttons side by side just below the cutout, and a bottom sheet
+ * saying what can be scanned. [camera] must fill the same space so the cutout is the area that
+ * gets decoded.
  */
 @Composable
 fun ScannerScreen(
@@ -65,54 +70,73 @@ fun ScannerScreen(
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val frame = scanFrameFor(constraints.maxWidth, constraints.maxHeight)
-        val density = LocalDensity.current
 
         camera()
         ScannerOverlay(frame)
 
+        Row(
+            modifier = Modifier
+                .offset { IntOffset(0, frame.bottom + FRAME_TO_CONTROLS.roundToPx()) }
+                .fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(CONTROLS_GAP, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            ControlButton(
+                iconRes = R.drawable.round_close_24,
+                description = stringResource(R.string.scanner_close),
+                active = false,
+                onClick = onClose
+            )
+            if (hasFlash) {
+                ControlButton(
+                    iconRes = R.drawable.round_flashlight_on_24,
+                    description = stringResource(
+                        if (torchOn) R.string.turn_off_flashlight else R.string.turn_on_flashlight
+                    ),
+                    active = torchOn,
+                    onClick = onToggleTorch
+                )
+            }
+        }
+
+        ScannerSheet(Modifier.align(Alignment.BottomCenter))
+    }
+}
+
+/** What can be scanned, on a rounded sheet at the bottom like Google Pay's. */
+@Composable
+private fun ScannerSheet(modifier: Modifier = Modifier) {
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(topStart = SHEET_RADIUS, topEnd = SHEET_RADIUS),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh
+    ) {
         Column(
             modifier = Modifier
-                .offset { IntOffset(frame.left, frame.bottom + FRAME_TO_CONTROLS.roundToPx()) }
-                .width(with(density) { frame.size.toDp() }),
+                .navigationBarsPadding()
+                .padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 28.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(CONTROLS_TO_HINT)
+            verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ControlButton(
-                    iconRes = R.drawable.round_close_24,
-                    description = stringResource(R.string.scanner_close),
-                    active = false,
-                    onClick = onClose
-                )
-                if (hasFlash) {
-                    ControlButton(
-                        iconRes = R.drawable.round_flashlight_on_24,
-                        description = stringResource(
-                            if (torchOn) R.string.turn_off_flashlight else R.string.turn_on_flashlight
-                        ),
-                        active = torchOn,
-                        onClick = onToggleTorch
-                    )
-                } else {
-                    Spacer(Modifier.size(CONTROL_SIZE))
-                }
-            }
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh
-            ) {
-                Text(
-                    text = stringResource(R.string.scan_qr_code_description),
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center
-                )
-            }
+            Box(
+                Modifier
+                    .padding(bottom = 14.dp)
+                    .size(width = 36.dp, height = 4.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = HANDLE_ALPHA))
+            )
+            Text(
+                text = stringResource(R.string.scanner_sheet_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = stringResource(R.string.scanner_sheet_formats),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
         }
     }
 }

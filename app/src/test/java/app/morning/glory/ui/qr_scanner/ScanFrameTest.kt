@@ -8,13 +8,13 @@ class ScanFrameTest {
 
     @Test
     fun portraitPhone() =
-        assertEquals(ScanFrame(left = 140, top = 288, size = 799), scanFrameFor(1080, 2400))
+        assertEquals(ScanFrame(left = 140, top = 408, size = 799), scanFrameFor(1080, 2400))
 
     @Test
     fun shortScreenIsLimitedByHeight() {
         val frame = scanFrameFor(1080, 1200)
-        assertEquals(ScanFrame(300, 144, 480), frame)
-        assertEquals(624, frame.bottom)
+        assertEquals(ScanFrame(300, 204, 480), frame)
+        assertEquals(684, frame.bottom)
     }
 
     @Test

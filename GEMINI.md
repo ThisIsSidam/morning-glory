@@ -46,8 +46,9 @@ singletons for core logic.
 - **`MainActivity`**: The primary entry point. It redirects to `AlarmActivity` while an alarm is
   ringing, hosts the first-run onboarding, and otherwise hosts the `HomeScreen`.
 - **`ScannerActivity`** (`ui/qr_scanner/`): Scans QR codes. A Compose screen (`ScannerScreen`: dimmed
-  scrim, rounded cutout, primary-colour corner brackets, close left and torch right below the
-  cutout) around zxing's camera view and `CaptureManager`. `ScanFrame` (pure, tested) is the single
+  scrim, rounded cutout, primary-colour corner brackets, close and torch side by side below the
+  cutout, and a Google Pay style bottom sheet saying any QR code or barcode can be scanned; the
+  claim holds because the decoder has no format filter, guarded by `QrScanLaunchSourceTest`) around zxing's camera view and `CaptureManager`. `ScanFrame` (pure, tested) is the single
   source of the cutout: the overlay draws it and `ScannerBarcodeView` decodes exactly that square.
   Both launch points (`AlarmScreen`, `QRCodeManagerSheet`) go through `rememberQrScanLauncher`,
   which asks for the camera before the scanner opens (toast on denial, a dialog to app settings
