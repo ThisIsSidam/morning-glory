@@ -58,4 +58,13 @@ class ThemeUsageSourceTest {
         val source = File(root, "ui/qr_scanner/ScannerScreen.kt").readText()
         assertTrue(source.contains("MaterialTheme.colorScheme"))
     }
+
+    @Test
+    fun scannerLayoutsDeclareNoColours() {
+        val layouts = File("src/main/res/layout").listFiles { f -> f.extension == "xml" }.orEmpty()
+            .filter { it.readText().contains("zxing") }
+        assertTrue("expected the zxing scanner layouts", layouts.isNotEmpty())
+        val offenders = layouts.filter { it.readText().contains("@color/") }.map { it.name }
+        assertEquals("the scanner takes colours from MaterialTheme.colorScheme", emptyList<String>(), offenders)
+    }
 }

@@ -1,33 +1,46 @@
 package app.morning.glory.ui.qr_scanner
 
 import android.content.pm.PackageManager
-import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
-import android.view.View
-import android.widget.ImageButton
+import android.view.LayoutInflater
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.viewinterop.AndroidView
 import app.morning.glory.R
+import app.morning.glory.ui.theme.MorningGloryTheme
 import com.journeyapps.barcodescanner.BarcodeResult
-import com.journeyapps.barcodescanner.CaptureActivity
 import com.journeyapps.barcodescanner.CaptureManager
 import com.journeyapps.barcodescanner.DecoratedBarcodeView
 
-class ScannerActivity : CaptureActivity(), DecoratedBarcodeView.TorchListener {
+/**
+ * Scans a code and returns it to the `ScanContract` that launched it. zxing's [CaptureManager]
+ * does the decoding; the screen around the camera is [ScannerScreen]. The camera permission is
+ * asked for before this opens (see `rememberQrScanLauncher`).
+ */
+class ScannerActivity : ComponentActivity(), DecoratedBarcodeView.TorchListener {
 
     private lateinit var capture: CaptureManager
-    private lateinit var barcodeScannerView: DecoratedBarcodeView
-    private lateinit var switchFlashlightButton: ImageButton
-    private var isFlashlightOn = false
+    private lateinit var barcodeView: DecoratedBarcodeView
+
+    // Only ever set from the torch callbacks, so the button never claims the light is on when it is not.
+    private var torchOn by mutableStateOf(false)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
 
-        barcodeScannerView = initializeContent()
-        barcodeScannerView.setTorchListener(this)
+        barcodeView = LayoutInflater.from(this)
+            .inflate(R.layout.capture_layout, null) as DecoratedBarcodeView
+        barcodeView.setTorchListener(this)
 
-        capture = object : CaptureManager(this, barcodeScannerView) {
+        capture = object : CaptureManager(this, barcodeView) {
             override fun returnResult(result: BarcodeResult) {
                 window.decorView.performHapticFeedback(
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R)
@@ -37,61 +50,30 @@ class ScannerActivity : CaptureActivity(), DecoratedBarcodeView.TorchListener {
                 super.returnResult(result)
             }
         }
-
         capture.initializeFromIntent(intent, savedInstanceState)
-
-        // Explicitly set the status text to override the library's default behavior
-        barcodeScannerView.setStatusText(getString(R.string.scan_qr_code_description))
-
         capture.decode()
 
-        switchFlashlightButton = findViewById(R.id.switch_flashlight)
-
-        // if the device does not have flashlight in its camera,
-        // then remove the switch flashlight button...
-        if (!hasFlash()) {
-            switchFlashlightButton.visibility = View.GONE
+        setContent {
+            MorningGloryTheme {
+                ScannerScreen(
+                    camera = { AndroidView(factory = { barcodeView }) },
+                    hasFlash = packageManager.hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH),
+                    torchOn = torchOn,
+                    onToggleTorch = {
+                        if (torchOn) barcodeView.setTorchOff() else barcodeView.setTorchOn()
+                    },
+                    onClose = { finish() }
+                )
+            }
         }
-    }
-
-    override fun initializeContent(): DecoratedBarcodeView {
-        setContentView(R.layout.capture_layout)
-        return findViewById<View>(R.id.zxing_barcode_scanner) as DecoratedBarcodeView
-    }
-
-    /**
-     * Toggle the flashlight
-     */
-    fun switchFlashlight(view: View) {
-        if (isFlashlightOn) {
-            barcodeScannerView.setTorchOff()
-        } else {
-            barcodeScannerView.setTorchOn()
-        }
-    }
-
-    /**
-     * Close the scanner activity
-     */
-    fun onCloseScanner(view: View) {
-        finish()
-    }
-
-    private fun hasFlash(): Boolean {
-        return applicationContext.packageManager
-            .hasSystemFeature(PackageManager.FEATURE_CAMERA_FLASH)
     }
 
     override fun onTorchOn() {
-        switchFlashlightButton.setBackgroundResource(R.drawable.button_bg_white_circle)
-        switchFlashlightButton.setColorFilter(Color.BLACK)
-        isFlashlightOn = true
+        torchOn = true
     }
 
     override fun onTorchOff() {
-        switchFlashlightButton.background = null
-        switchFlashlightButton.colorFilter = null
-        isFlashlightOn = false
+        torchOn = false
     }
 
     override fun onResume() {
@@ -114,15 +96,18 @@ class ScannerActivity : CaptureActivity(), DecoratedBarcodeView.TorchListener {
         capture.onSaveInstanceState(outState)
     }
 
+    // zxing's CaptureManager still asks for the camera through the framework callback.
+    @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
     override fun onRequestPermissionsResult(
         requestCode: Int,
-        permissions: Array<String?>,
+        permissions: Array<String>,
         grantResults: IntArray
     ) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         capture.onRequestPermissionsResult(requestCode, permissions, grantResults)
     }
 
     override fun onKeyDown(keyCode: Int, event: KeyEvent?): Boolean {
-        return barcodeScannerView.onKeyDown(keyCode, event) || super.onKeyDown(keyCode, event)
+        return barcodeView.onKeyDown(keyCode, event) || super.onKeyDown(keyCode, event)
     }
 }

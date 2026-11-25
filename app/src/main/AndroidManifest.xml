@@ -64,7 +64,7 @@
             android:noHistory="true"
             android:showOnLockScreen="true"
             android:showWhenLocked="true"
-            android:theme="@style/zxing_CaptureTheme"
+            android:theme="@style/Theme.MorningGlory"
             android:turnScreenOn="true" />
 
         <service
