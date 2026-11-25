@@ -44,4 +44,18 @@ class ThemeUsageSourceTest {
         )).filter { hardcoded.containsMatchIn(it.readText()) }.map { it.name }
         assertEquals("take colours from MaterialTheme.colorScheme", emptyList<String>(), offenders)
     }
+
+    @Test
+    fun scannerKotlinDeclaresNoColours() {
+        val hardcoded = Regex("""Color\(\s*0x|Color\.(White|Black|Red|Green|Blue|Gray|Yellow|Cyan|Magenta)\b|colorResource|R\.color\.|@color/""")
+        val offenders = kotlinFiles("ui/qr_scanner")
+            .filter { hardcoded.containsMatchIn(it.readText()) }.map { it.name }
+        assertEquals("the scanner takes colours from MaterialTheme.colorScheme", emptyList<String>(), offenders)
+    }
+
+    @Test
+    fun scannerScreenUsesThemeRoles() {
+        val source = File(root, "ui/qr_scanner/ScannerScreen.kt").readText()
+        assertTrue(source.contains("MaterialTheme.colorScheme"))
+    }
 }
