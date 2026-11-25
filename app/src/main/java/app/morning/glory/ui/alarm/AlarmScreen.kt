@@ -1,7 +1,6 @@
 package app.morning.glory.ui.alarm
 
 import android.util.Log
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -39,11 +38,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.morning.glory.R
 import app.morning.glory.core.extensions.toast
+import app.morning.glory.ui.qr_scanner.rememberQrScanLauncher
 import app.morning.glory.core.utils.AlarmType
 import app.morning.glory.core.utils.AppPreferences
-import app.morning.glory.ui.qr_scanner.ScannerActivity
-import com.journeyapps.barcodescanner.ScanContract
-import com.journeyapps.barcodescanner.ScanOptions
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -162,31 +159,17 @@ fun AlarmScreen(
 @Composable
 fun ScanQRButton(alarmCode: String, modifier: Modifier = Modifier, onDismiss: () -> Unit) {
     val context = LocalContext.current
-    val barcodeLauncher = rememberLauncherForActivityResult(
-        contract = ScanContract()
-    ) { result ->
-        if (result.contents == null) {
-            Log.d("QRScannerScreen", "Scan cancelled")
+    val startScan = rememberQrScanLauncher { contents ->
+        if (alarmCode == contents) {
+            onDismiss()
         } else {
-            if (alarmCode == result.contents) {
-                onDismiss()
-            } else {
-                Log.d("QRScannerScreen", "QR Code did not match: ${result.contents}")
-                context.toast("QR Code did not match the alarm code.")
-            }
+            Log.d("QRScannerScreen", "QR Code did not match: $contents")
+            context.toast("QR Code did not match the alarm code.")
         }
     }
 
     Button(
-        onClick = {
-            val options: ScanOptions = ScanOptions().apply {
-                setDesiredBarcodeFormats(ScanOptions.ALL_CODE_TYPES)
-                setPrompt("Scan a QR Code")
-                setCaptureActivity(ScannerActivity::class.java)
-                setBeepEnabled(false)
-            }
-            barcodeLauncher.launch(options)
-        },
+        onClick = startScan,
         modifier = modifier.clip(RoundedCornerShape(24.dp)),
         shape = RoundedCornerShape(24.dp)
     ) {

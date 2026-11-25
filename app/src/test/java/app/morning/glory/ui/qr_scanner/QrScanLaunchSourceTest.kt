@@ -1,0 +1,42 @@
+package app.morning.glory.ui.qr_scanner
+
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Source-level guards (a JVM test cannot run the permission flow): the scanner may only be opened
+ * through the helper that asks for the camera first, so the screen never opens to a "permission
+ * not allowed" state.
+ */
+class QrScanLaunchSourceTest {
+
+    private val root = File("src/main/java/app/morning/glory")
+
+    // The helper is called with a trailing lambda, so accept `(` or `{` after the name.
+    private val usesHelper = Regex("""rememberQrScanLauncher\s*[({]""")
+
+    private val callSites = listOf("ui/alarm/AlarmScreen.kt", "ui/home/components/sheets/QRCodeManagerSheet.kt")
+
+    @Test
+    fun callSitesLaunchOnlyThroughTheHelper() {
+        val offenders = callSites.filter {
+            val s = File(root, it).readText()
+            s.contains("ScanContract") || s.contains("ScanOptions") || !usesHelper.containsMatchIn(s)
+        }
+        assertEquals("use rememberQrScanLauncher, not ScanContract directly", emptyList<String>(), offenders)
+    }
+
+    @Test
+    fun helperChecksTheCameraBeforeLaunchingTheScanner() {
+        val s = File(root, "ui/qr_scanner/QrScanLauncher.kt").readText()
+        assertTrue(s.contains("Manifest.permission.CAMERA"))
+        assertTrue(s.contains("PermissionOutcome.needsSettings"))
+        assertTrue(s.contains("ScanContract"))
+        assertTrue(
+            "the CAMERA check must come before the scanner launch",
+            s.indexOf("Manifest.permission.CAMERA") < s.indexOf("scanLauncher.launch(")
+        )
+    }
+}

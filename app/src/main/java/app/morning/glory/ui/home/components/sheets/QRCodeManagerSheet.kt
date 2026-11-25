@@ -1,8 +1,6 @@
 package app.morning.glory.ui.home.components.sheets
 
 import android.content.SharedPreferences
-import android.util.Log
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -25,9 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.morning.glory.core.utils.AppPreferences
-import app.morning.glory.ui.qr_scanner.ScannerActivity
-import com.journeyapps.barcodescanner.ScanContract
-import com.journeyapps.barcodescanner.ScanOptions
+import app.morning.glory.ui.qr_scanner.rememberQrScanLauncher
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -111,26 +107,10 @@ fun DeleteExistingCodeButton(qrCode: String) {
 
 @Composable
 fun AddNewQRCode() {
-    val barcodeLauncher = rememberLauncherForActivityResult(
-        contract = ScanContract()
-    ) { result ->
-        if (result.contents == null) {
-            Log.d("QRScannerScreen", "Scan cancelled")
-        } else {
-            AppPreferences.alarmCode = result.contents
-        }
-    }
+    val startScan = rememberQrScanLauncher { contents -> AppPreferences.alarmCode = contents }
 
     Button(
-        onClick = {
-            val options: ScanOptions = ScanOptions().apply {
-                setDesiredBarcodeFormats(ScanOptions.ALL_CODE_TYPES)
-                setPrompt("Scan a QR Code")
-                setCaptureActivity(ScannerActivity::class.java)
-                setBeepEnabled(false)
-            }
-            barcodeLauncher.launch(options)
-        },
+        onClick = startScan,
         modifier = Modifier
             .fillMaxWidth()
             .height(48.dp)
