@@ -4,11 +4,13 @@ import android.app.KeyguardManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.ServiceConnection
+import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.os.IBinder
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import app.morning.glory.core.service.AlarmService
@@ -21,6 +23,12 @@ class AlarmActivity : ComponentActivity() {
 
     private lateinit var alarmService: AlarmService
     private var isBound = false
+
+    /**
+     * Opened from Settings to show how the alarm screen looks: no sound, no service, no lock-screen
+     * flags; Stop and Snooze simply close it.
+     */
+    private var isPreview = false
 
     private val connection = object : ServiceConnection {
 
@@ -37,6 +45,7 @@ class AlarmActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        if (isPreview) return
         val intent = Intent(this, AlarmService::class.java)
         bindService(intent, connection, BIND_AUTO_CREATE)
     }
@@ -51,11 +60,17 @@ class AlarmActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // The alarm screen is always dark, so the system bars always get light icons.
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+        )
         AppPreferences.init(this)
 
+        isPreview = intent.getBooleanExtra(PREVIEW_EXTRA_KEY, false)
+
         // Turn on the screen and show on lock screen
-        turnScreenOnAndShowWhenLocked()
+        if (!isPreview) turnScreenOnAndShowWhenLocked()
 
         val alarmTypeString = intent.getStringExtra(AppAlarmManager.ALARM_TYPE_EXTRA_KEY)
         val alarmType = AlarmType.valueOfOrNull(alarmTypeString) ?: AlarmType.NAP
@@ -65,19 +80,22 @@ class AlarmActivity : ComponentActivity() {
             0
         )
 
+        val style = AppPreferences.alarmScreenStyle
+
         setContent {
-            MorningGloryTheme {
+            MorningGloryTheme(darkTheme = true) {
                 AlarmScreen(
                     alarmType = alarmType,
+                    style = style,
                     onDismiss = {
-                        if (isBound) {
+                        if (!isPreview && isBound) {
                             alarmService.stopSelf()
                         }
                         finish()
                     },
                     snoozeCount = snoozeCount,
                     onSnooze = {
-                        if (isBound) {
+                        if (!isPreview && isBound) {
                             alarmService.snoozeAndDismissAlarm()
                         }
                         finish()
@@ -101,5 +119,10 @@ class AlarmActivity : ComponentActivity() {
             setTurnScreenOn(true)
             keyguardManager.requestDismissKeyguard(this, null)
         }
+    }
+
+    companion object {
+        /** Boolean extra: show the screen as a silent preview from Settings. */
+        const val PREVIEW_EXTRA_KEY = "preview"
     }
 }

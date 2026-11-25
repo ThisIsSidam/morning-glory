@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import android.net.Uri
 import androidx.core.content.edit
 import androidx.core.net.toUri
+import app.morning.glory.core.alarmscreen.AlarmScreenStyle
 import app.morning.glory.core.audio.RingtoneInfo
 import app.morning.glory.core.audio.UriTypeAdapter
 import app.morning.glory.core.extensions.getDuration
@@ -253,6 +254,35 @@ object AppPreferences {
         get() = prefs.getInt(WAKE_CHECK_ALARM_TIME_KEY, DEFAULT_PRE_ALARM_NOTIFICATION_TIME)
         set(value) {
             prefs.edit { putInt(WAKE_CHECK_ALARM_TIME_KEY, value) }
+        }
+
+
+    // -- -- Alarm screen look -- -- //
+
+    const val ALARM_BACKGROUND_KEY = "alarm_bg"
+    const val ALARM_BACKGROUND_BLUR_KEY = "alarm_bg_blur"
+    const val ALARM_CLOCK_KEY = "alarm_clock"
+    const val ALARM_CONTROLS_KEY = "alarm_controls"
+
+    /**
+     * How the alarm screen looks. Read as one value (unknown or missing stored values become the
+     * defaults, see [AlarmScreenStyle.fromStored]) and written in a single edit, so the alarm can
+     * never read a half-saved style.
+     */
+    var alarmScreenStyle: AlarmScreenStyle
+        get() = AlarmScreenStyle.fromStored(
+            background = prefs.getString(ALARM_BACKGROUND_KEY, null),
+            blurPercent = prefs.getInt(ALARM_BACKGROUND_BLUR_KEY, 0),
+            clock = prefs.getString(ALARM_CLOCK_KEY, null),
+            controls = prefs.getString(ALARM_CONTROLS_KEY, null)
+        )
+        set(value) {
+            prefs.edit {
+                putString(ALARM_BACKGROUND_KEY, value.background.key)
+                putInt(ALARM_BACKGROUND_BLUR_KEY, value.blurPercent.coerceIn(0, 100))
+                putString(ALARM_CLOCK_KEY, value.clock.key)
+                putString(ALARM_CONTROLS_KEY, value.controls.key)
+            }
         }
 
 

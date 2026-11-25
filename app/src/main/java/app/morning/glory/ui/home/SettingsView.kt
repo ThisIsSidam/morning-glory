@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreTime
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material.icons.filled.ScreenLockPortrait
 import androidx.compose.material.icons.filled.Snooze
@@ -67,7 +68,7 @@ enum class SettingsSheet {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsView(onBack: () -> Unit) {
+fun SettingsView(onBack: () -> Unit, onOpenAlarmScreen: () -> Unit) {
     val context = LocalContext.current
     // Computed once, so the section does not jump around when the user grants something
     val reliabilityNeedsAttention = remember { context.reliabilityNeedsAttention() }
@@ -159,6 +160,16 @@ fun SettingsView(onBack: () -> Unit) {
                         icon = Icons.Default.QrCode,
                         position = position,
                         onClick = { showSettingsSheet = SettingsSheet.QRSheet },
+                        trailing = { SettingsChevron() }
+                    )
+                }
+                row { position ->
+                    SettingsRow(
+                        title = "Alarm screen",
+                        subtitle = "Background, clock and buttons",
+                        icon = Icons.Default.Palette,
+                        position = position,
+                        onClick = onOpenAlarmScreen,
                         trailing = { SettingsChevron() }
                     )
                 }

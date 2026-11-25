@@ -4,8 +4,14 @@ package app.morning.glory.ui.home
 enum class HomeDestination {
     HOME,
     NIGHT_CLOCK,
-    SETTINGS;
+    SETTINGS,
+    /** Settings → Alarm screen: how the ringing alarm looks. */
+    ALARM_SCREEN;
 
     /** Where system Back goes from here, or null when it should leave the app. */
-    fun backTarget(): HomeDestination? = if (this == HOME) null else HOME
+    fun backTarget(): HomeDestination? = when (this) {
+        HOME -> null
+        ALARM_SCREEN -> SETTINGS
+        NIGHT_CLOCK, SETTINGS -> HOME
+    }
 }

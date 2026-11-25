@@ -1,0 +1,100 @@
+package app.morning.glory.ui.alarm
+
+import java.io.File
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+/**
+ * Source-level guards (a JVM test cannot render Compose or start an Activity) for the customizable
+ * alarm screen: the alarm must keep behaving like an alarm, and the preview must stay silent.
+ */
+class AlarmScreenSourceTest {
+
+    private val dir = File("src/main/java/app/morning/glory/ui/alarm")
+    private val screen get() = File(dir, "AlarmScreen.kt").readText()
+    private val activity get() = File(dir, "AlarmActivity.kt").readText()
+    private val controls get() = File(dir, "AlarmControls.kt").readText()
+
+    @Test
+    fun screenStillDismissesWithTheQrCodeAndHonoursTheSnoozeLimit() {
+        assertTrue(screen.contains("rememberQrScanLauncher"))
+        assertTrue(screen.contains("AlarmType.SLEEP"))
+        assertTrue(screen.contains("alarmCode == contents"))
+        assertTrue(screen.contains("snoozeCount < AppPreferences.maxSnoozeCount"))
+    }
+
+    @Test
+    fun screenIsBuiltFromTheStyle() {
+        assertTrue(screen.contains("AlarmBackdrop("))
+        assertTrue(screen.contains("AlarmClock("))
+        assertTrue(screen.contains("AlarmControls("))
+        assertTrue(screen.contains("style.clock"))
+        assertTrue(screen.contains("style.controls"))
+    }
+
+    @Test
+    fun everyControlStyleIsHandled() {
+        for (style in listOf("PILLS", "SLIDE", "ROUND")) {
+            assertTrue("ControlsStyle.$style", controls.contains("ControlsStyle.$style ->"))
+        }
+    }
+
+    @Test
+    fun alarmScreenIsAlwaysDarkWithLightSystemBarIcons() {
+        assertTrue(activity.contains("MorningGloryTheme(darkTheme = true)"))
+        assertTrue(activity.contains("SystemBarStyle.dark("))
+    }
+
+    @Test
+    fun previewNeverTouchesTheAlarmService() {
+        assertTrue("the service must not be bound in a preview", activity.contains("if (isPreview) return"))
+        assertTrue(
+            "the lock-screen flags must not be set in a preview",
+            activity.contains("if (!isPreview) turnScreenOnAndShowWhenLocked()")
+        )
+        val guardedCalls = Regex("""if \(!isPreview && isBound\) \{\s*alarmService\.""").findAll(activity).count()
+        val allCalls = Regex("""alarmService\.(stopSelf|snoozeAndDismissAlarm)""").findAll(activity).count()
+        assertEquals("every stop/snooze call must be guarded", allCalls, guardedCalls)
+        assertEquals(2, allCalls)
+    }
+
+    @Test
+    fun previewExtraKeyIsPublicForSettings() {
+        assertTrue(activity.contains("const val PREVIEW_EXTRA_KEY"))
+    }
+
+    @Test
+    fun noColourLiteralsInTheAlarmScreen() {
+        val literal = Regex("""Color\(\s*0x|Color\.(White|Black|Red|Green|Blue|Gray|Yellow|Cyan|Magenta)\b|colorResource|R\.color\.""")
+        val offenders = dir.listFiles { f -> f.extension == "kt" }.orEmpty()
+            .filter { literal.containsMatchIn(it.readText()) }.map { it.name }
+        assertEquals(emptyList<String>(), offenders)
+    }
+
+    @Test
+    fun patternsAnimateOnlyWhenTheUserAsksAndTheSystemAllows() {
+        assertTrue(screen.contains("val animate = animationsEnabled()"))
+        assertTrue(screen.contains("AlarmBackdrop(style = style, imageStamp = imageStamp, animate = animate)"))
+        val backdrop = File(dir, "AlarmBackdrop.kt").readText()
+        assertTrue(backdrop.contains("animate && background.animated"))
+        // Frames come from the draw phase, so a moving pattern never recomposes the screen.
+        assertTrue(backdrop.contains("clock.longValue"))
+        assertTrue(backdrop.contains("PatternMotion.frameStep"))
+    }
+
+    @Test
+    fun thereIsNoDateOnTheAlarmScreen() {
+        val files = dir.listFiles { f -> f.extension == "kt" }.orEmpty().toList() +
+                File("src/main/java/app/morning/glory/core/alarmscreen/AlarmScreenStyle.kt") +
+                File("src/main/java/app/morning/glory/ui/home/AlarmScreenSettingsView.kt")
+        val offenders = files.filter { Regex("""showDate|DateLine|dateLine|alarm_show_date""").containsMatchIn(it.readText()) }.map { it.name }
+        assertEquals(emptyList<String>(), offenders)
+    }
+
+    @Test
+    fun theOldFrozenClockIsGone() {
+        assertFalse("the time must keep moving while the alarm rings", screen.contains("SimpleDateFormat"))
+    }
+}

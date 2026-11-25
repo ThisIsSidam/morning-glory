@@ -33,7 +33,14 @@ fun HomeScreen() {
 
     when (destination) {
         HomeDestination.NIGHT_CLOCK -> NightClockView(onBack = { destination = HomeDestination.HOME })
-        HomeDestination.SETTINGS -> SettingsView(onBack = { destination = HomeDestination.HOME })
+        HomeDestination.SETTINGS -> SettingsView(
+            onBack = { destination = HomeDestination.HOME },
+            onOpenAlarmScreen = { destination = HomeDestination.ALARM_SCREEN }
+        )
+
+        HomeDestination.ALARM_SCREEN ->
+            AlarmScreenSettingsView(onBack = { destination = HomeDestination.SETTINGS })
+
         HomeDestination.HOME -> {
             Scaffold(
                 topBar = {
