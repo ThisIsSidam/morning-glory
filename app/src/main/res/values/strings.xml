@@ -14,7 +14,6 @@
     <string name="turn_on_flashlight">Turn On Flashlight</string>
     <string name="turn_off_flashlight">Turn Off Flashlight</string>
     <string name="scanner_sheet_title">Scan any QR code or barcode</string>
-    <string name="scanner_sheet_formats">QR code • Barcode • Data Matrix • Aztec • PDF417</string>
     <string name="camera_permission_denied_toast">Camera access is needed to scan a QR code.</string>
     <string name="camera_permission_dialog_title">Camera access is off</string>
     <string name="camera_permission_dialog_message">Allow the camera for Morning Glory in Settings to scan a QR code.</string>

@@ -61,6 +61,8 @@ class QrScanLaunchSourceTest {
         assertTrue(helper.contains("setDesiredBarcodeFormats(ScanOptions.ALL_CODE_TYPES)"))
         val strings = File("src/main/res/values/strings.xml").readText()
         assertTrue(strings.contains("""name="scanner_sheet_title">Scan any QR code or barcode"""))
-        assertTrue(strings.contains("""name="scanner_sheet_formats">"""))
+        // Only the plain "QR code or barcode"; no list of technical formats.
+        assertTrue(!strings.contains("scanner_sheet_formats"))
+        assertTrue(!strings.contains("Data Matrix"))
     }
 }
