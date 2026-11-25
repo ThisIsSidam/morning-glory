@@ -39,4 +39,16 @@ class QrScanLaunchSourceTest {
             s.indexOf("Manifest.permission.CAMERA") < s.indexOf("scanLauncher.launch(")
         )
     }
+
+    @Test
+    fun ignoresTapsWhileARequestIsInFlight() {
+        // A second permission request before the first dialog is up comes back at once as a fake
+        // denial, which would show the Settings dialog and swallow the user's real "Allow".
+        val s = File(root, "ui/qr_scanner/QrScanLauncher.kt").readText()
+        assertTrue("taps must be ignored while a request is in flight", s.contains("if (requestInFlight)"))
+        assertTrue(
+            "the flag must be cleared by both result callbacks",
+            Regex("""requestInFlight = false""").findAll(s).count() >= 2
+        )
+    }
 }

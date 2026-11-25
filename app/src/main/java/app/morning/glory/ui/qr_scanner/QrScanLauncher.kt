@@ -41,9 +41,18 @@ fun rememberQrScanLauncher(onScanned: (String) -> Unit): () -> Unit {
     val currentOnScanned by rememberUpdatedState(onScanned)
     var showSettingsDialog by rememberSaveable { mutableStateOf(false) }
     var rationaleBeforeRequest by rememberSaveable { mutableStateOf(false) }
+    // A second permission request before the first dialog is up comes straight back as a denial,
+    // which would show the Settings dialog and swallow the real answer, so taps wait for the result.
+    var requestInFlight by rememberSaveable { mutableStateOf(false) }
 
     val scanLauncher = rememberLauncherForActivityResult(ScanContract()) { result ->
+        requestInFlight = false
         result.contents?.let(currentOnScanned)
+    }
+
+    fun launchScanner() {
+        requestInFlight = true
+        scanLauncher.launch(scanOptions())
     }
 
     fun rationaleNow(): Boolean? =
@@ -52,8 +61,9 @@ fun rememberQrScanLauncher(onScanned: (String) -> Unit): () -> Unit {
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
+        requestInFlight = false
         when {
-            granted -> scanLauncher.launch(scanOptions())
+            granted -> launchScanner()
             // Same reading as onboarding: no dialog could be shown, so only Settings can allow it.
             PermissionOutcome.needsSettings(granted, rationaleBeforeRequest, rationaleNow() ?: true) ->
                 showSettingsDialog = true
@@ -80,10 +90,12 @@ fun rememberQrScanLauncher(onScanned: (String) -> Unit): () -> Unit {
         )
     }
 
-    return {
+    return fun() {
+        if (requestInFlight) return
         if (ContextCompat.checkSelfPermission(context, CAMERA) == PackageManager.PERMISSION_GRANTED) {
-            scanLauncher.launch(scanOptions())
+            launchScanner()
         } else {
+            requestInFlight = true
             rationaleBeforeRequest = rationaleNow() ?: false
             permissionLauncher.launch(CAMERA)
         }
