@@ -20,8 +20,9 @@ import app.morning.glory.core.alarmscreen.PatternGeometry
 import app.morning.glory.core.alarmscreen.PatternMotion
 import app.morning.glory.core.alarmscreen.PatternPreset
 import app.morning.glory.shared.flower.FlowerGeometry
-import app.morning.glory.shared.flower.drawFlower
-import app.morning.glory.shared.flower.drawFlowerSilhouette
+import app.morning.glory.shared.logo.LogoGeometry
+import app.morning.glory.shared.logo.drawLogo
+import app.morning.glory.shared.logo.drawLogoSilhouette
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.min
@@ -36,40 +37,42 @@ internal typealias PatternPainter = DrawScope.(millis: Long) -> Unit
  */
 internal fun CacheDrawScope.patternPainter(preset: PatternPreset, colors: ColorScheme, animated: Boolean): PatternPainter =
     when (preset) {
-        PatternPreset.FLOWER -> flowerPainter(colors)
-        PatternPreset.BLOOM_FIELD -> bloomPainter(colors)
+        PatternPreset.FLOWER -> logoPainter(colors)
+        PatternPreset.BLOOM_FIELD -> logoFieldPainter(colors)
         PatternPreset.DOTS -> dotPainter(colors, animated)
         PatternPreset.WAVES -> wavePainter(colors)
         PatternPreset.RINGS -> ringPainter(colors, animated)
     }
 
 /**
- * One big flower peeking in from the top right, the same art as the welcome page. Moving, its outer
- * petals drift round while the inner ring turns the other way, as on the welcome page.
+ * One big logo peeking in from the top right: the six wedges with the flower heart inside. Moving,
+ * the wedges drift round while the heart turns the other way, at the pace the welcome page's flower
+ * drifts.
  */
-private fun CacheDrawScope.flowerPainter(colors: ColorScheme): PatternPainter {
-    // Sized and placed so its lowest petal stays above the "Morning Glory" label.
+private fun CacheDrawScope.logoPainter(colors: ColorScheme): PatternPainter {
+    // Sized and placed so its lowest wedge stays above the "Morning Glory" label.
     val centre = Offset(size.width * 0.92f, size.height * 0.085f)
     val radius = size.width * 0.42f
+    // The wedges are a little translucent, as the flower's petals were.
+    val wedge = colors.primaryContainer.copy(alpha = LogoGeometry.DECORATION_ALPHA)
     return { millis ->
-        drawFlower(
+        drawLogo(
             center = centre,
             radius = radius,
+            wedge = wedge,
+            heart = colors.primary,
             rotationDegrees = FlowerGeometry.REST_ROTATION + FlowerGeometry.slowRotation(millis),
-            innerRotationDegrees = FlowerGeometry.innerCounterRotation(millis),
-            petal = colors.primaryContainer,
-            glow = colors.primary,
-            hub = colors.surface
+            heartRotationDegrees = FlowerGeometry.innerCounterRotation(millis)
         )
     }
 }
 
 /**
- * Small flowers in rows; moving, neighbours turn opposite ways. One flower is drawn into a bitmap
- * once and stamped, tinted per row, rotated per flower (a row fades towards the bottom, so a row
+ * Small logos in rows; moving, neighbours turn opposite ways. One logo is drawn into a bitmap
+ * once and stamped, tinted per row, rotated per logo (a row fades towards the bottom, so a row
  * shares one tone).
  */
-private fun CacheDrawScope.bloomPainter(colors: ColorScheme): PatternPainter {
+private fun CacheDrawScope.logoFieldPainter(colors: ColorScheme): PatternPainter {
     val spacing = 64.dp.toPx()
     val radius = spacing * 0.30f
     val centres = PatternGeometry.bloomFieldCentres(size.width, size.height, spacing)
@@ -77,7 +80,7 @@ private fun CacheDrawScope.bloomPainter(colors: ColorScheme): PatternPainter {
     val side = ceil(radius * 2f).toInt() + 2
     val stamp = ImageBitmap(side, side)
     CanvasDrawScope().draw(this, layoutDirection, Canvas(stamp), Size(side.toFloat(), side.toFloat())) {
-        drawFlowerSilhouette(center = Offset(side / 2f, side / 2f), radius = radius, color = colors.primaryContainer)
+        drawLogoSilhouette(center = Offset(side / 2f, side / 2f), radius = radius, color = colors.primaryContainer)
     }
 
     val tones = HashMap<Float, ColorFilter>()

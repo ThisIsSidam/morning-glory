@@ -46,10 +46,10 @@ class ThemeUsageSourceTest {
     }
 
     @Test
-    fun alarmScreenFlowerAndClockDeclareNoColours() {
+    fun alarmScreenFlowerClockAndLogoDeclareNoColours() {
         // The generated fallback scheme in ui/theme/Color.kt is the only place with colour literals.
         val hardcoded = Regex("""Color\(\s*0x|Color\.(White|Black|Red|Green|Blue|Gray|Yellow|Cyan|Magenta)\b|colorResource|R\.color\.""")
-        val offenders = kotlinFiles("ui/alarm", "core/alarmscreen", "shared/flower", "shared/clock") +
+        val offenders = kotlinFiles("ui/alarm", "core/alarmscreen", "shared/flower", "shared/clock", "shared/logo") +
                 listOf(File(root, "ui/home/AlarmScreenSettingsView.kt")).filter { it.exists() }
         val names = offenders.filter { hardcoded.containsMatchIn(it.readText()) }.map { it.name }
         assertEquals("take colours from MaterialTheme.colorScheme", emptyList<String>(), names)

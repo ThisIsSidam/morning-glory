@@ -4,7 +4,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -13,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
@@ -27,20 +25,16 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
-import app.morning.glory.R
 import app.morning.glory.shared.components.animationsEnabled
 import kotlinx.coroutines.launch
 
 /**
- * The first page: the app logo alone at the top left, about two thirds of the Morning Glory flower
- * peeking in from the top right and drifting slowly (one turn every two minutes), and the welcome
- * text at the bottom. The flower slides in and the text fades up over a couple of seconds. With
- * system animations off everything is simply there and the flower is still. All colours come from
- * the theme.
+ * The first page: about two thirds of the large Morning Glory logo peeking in from the top right and
+ * drifting slowly (one turn every two minutes), and the welcome text at the bottom. The logo slides
+ * in and the text fades up over a couple of seconds. With system animations off everything is simply
+ * there and the logo is still. All colours come from the theme.
  */
 @Composable
 fun WelcomePage(stepLabel: String, onBegin: () -> Unit) {
@@ -60,8 +54,8 @@ fun WelcomePage(stepLabel: String, onBegin: () -> Unit) {
     }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val placement = flowerPlacement(maxWidth.value, maxHeight.value)
-        WelcomeFlower(
+        val placement = logoPlacement(maxWidth.value, maxHeight.value)
+        WelcomeLogo(
             radius = placement.radius.dp,
             animate = animate,
             modifier = Modifier
@@ -73,19 +67,6 @@ fun WelcomePage(stepLabel: String, onBegin: () -> Unit) {
                     translationX = (1f - flowerSlide.value) * 80.dp.toPx()
                     alpha = flowerFade.value
                 }
-        )
-
-        // The launcher art fills 64/108 of its image, so 78 dp shows about 46 dp of logo, and the
-        // 8 dp start padding lines the art up with the 24 dp text margin.
-        Image(
-            painter = painterResource(R.mipmap.ic_launcher_foreground),
-            contentDescription = null,
-            colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
-            modifier = Modifier
-                .systemBarsPadding()
-                .padding(start = 8.dp)
-                .size(78.dp)
-                .graphicsLayer { alpha = flowerFade.value }
         )
 
         Column(

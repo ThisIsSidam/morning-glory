@@ -94,6 +94,24 @@ class AlarmScreenSourceTest {
     }
 
     @Test
+    fun theFlowerPatternsShowTheLogoNotTheOldFlower() {
+        val patterns = File(dir, "AlarmPatterns.kt").readText()
+        assertTrue(patterns.contains("drawLogo("))
+        assertTrue(patterns.contains("drawLogoSilhouette("))
+        assertFalse(patterns.contains("drawFlower("))
+        assertFalse(patterns.contains("drawFlowerSilhouette("))
+        // The logo keeps drifting at the flower's pace, the heart against the wedges.
+        assertTrue(patterns.contains("FlowerGeometry.slowRotation(millis)"))
+        assertTrue(patterns.contains("FlowerGeometry.innerCounterRotation(millis)"))
+    }
+
+    @Test
+    fun theIndicatorIsTheLogoInThemeColours() {
+        assertTrue(screen.contains("MorningGloryLogo("))
+        assertFalse(screen.contains("ic_launcher_foreground"))
+    }
+
+    @Test
     fun theOldFrozenClockIsGone() {
         assertFalse("the time must keep moving while the alarm rings", screen.contains("SimpleDateFormat"))
     }

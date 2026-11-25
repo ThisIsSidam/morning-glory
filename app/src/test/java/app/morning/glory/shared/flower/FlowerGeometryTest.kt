@@ -42,10 +42,6 @@ class FlowerGeometryTest {
     }
 
     @Test
-    fun hubSitsInsideTheInnerPetals() =
-        assertTrue(FlowerGeometry.HUB_RADIUS < FlowerGeometry.inner.centreDistance)
-
-    @Test
     fun slowRotationStartsAtZeroAndTurnsOnceInTwoMinutes() {
         assertEquals(0f, FlowerGeometry.slowRotation(0), eps)
         assertEquals(180f, FlowerGeometry.slowRotation(60_000), eps)

@@ -6,27 +6,30 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * Source-level guards (a JVM test cannot render Compose) for the welcome page: the slowly drifting
- * flower replaced the clock, the bare logo stays, and the page honours "animations off".
+ * Source-level guards (a JVM test cannot render Compose) for the welcome page: the large, slowly
+ * drifting logo replaced the clock and the old flower, there is no small icon beside it, and the page
+ * honours "animations off".
  */
 class WelcomePageSourceTest {
 
     private val dir = File("src/main/java/app/morning/glory/ui/onboarding")
     private val page get() = File(dir, "WelcomePage.kt").readText()
-    private val flower get() = File(dir, "WelcomeFlower.kt").readText()
+    private val logo get() = File(dir, "WelcomeLogo.kt").readText()
 
     @Test
-    fun welcomePage_hasNoBloomNoClockAndNoWhiteTile() {
+    fun welcomePage_hasNoBloomNoClockNoSmallIconAndNoWhiteTile() {
         assertFalse(page.contains("MorningGloryBloom"))
-        assertFalse("the clock was replaced by the flower", page.contains("WelcomeClock"))
-        assertFalse("the logo must be the bare art, not the white AppIconBadge tile", page.contains("AppIconBadge"))
-        assertTrue(page.contains("R.mipmap.ic_launcher_foreground"))
+        assertFalse("the clock was replaced by the logo", page.contains("WelcomeClock"))
+        assertFalse("the old flower was replaced by the logo", page.contains("WelcomeFlower"))
+        assertFalse("the large logo is the only mark on the page", page.contains("MorningGloryLogo("))
+        assertFalse(page.contains("AppIconBadge"))
+        assertFalse(page.contains("ic_launcher_foreground"))
     }
 
     @Test
-    fun welcomePage_showsTheFlower() {
-        assertTrue(page.contains("WelcomeFlower("))
-        assertTrue(page.contains("flowerPlacement("))
+    fun welcomePage_showsTheLargeLogo() {
+        assertTrue(page.contains("WelcomeLogo("))
+        assertTrue(page.contains("logoPlacement("))
     }
 
     @Test
@@ -37,22 +40,27 @@ class WelcomePageSourceTest {
     }
 
     @Test
-    fun welcomeFlower_driftsEveryFrameOnlyWhenAnimated() {
-        assertTrue(flower.contains("withFrameNanos"))
-        assertTrue("the drift loop must be guarded by the animate flag", flower.contains("if (animate)"))
-        assertTrue(flower.contains("FlowerGeometry.slowRotation"))
-        assertTrue(flower.contains("FlowerGeometry.REST_ROTATION"))
+    fun welcomeLogo_driftsEveryFrameOnlyWhenAnimated() {
+        assertTrue(logo.contains("withFrameNanos"))
+        assertTrue("the drift loop must be guarded by the animate flag", logo.contains("if (animate)"))
+        assertTrue(logo.contains("FlowerGeometry.slowRotation"))
+        assertTrue("the heart turns against the wedges", logo.contains("FlowerGeometry.innerCounterRotation"))
+        assertTrue(logo.contains("FlowerGeometry.REST_ROTATION"))
+        assertTrue(logo.contains("drawLogo("))
     }
 
     @Test
-    fun welcomeFlower_usesThemeColoursOnly() {
-        assertTrue(flower.contains("MaterialTheme.colorScheme"))
+    fun welcomeLogo_usesThemeColoursOnly() {
+        assertTrue(logo.contains("MaterialTheme.colorScheme"))
     }
 
     @Test
-    fun oldClockAndBloomFilesAreGone() {
+    fun oldClockBloomAndFlowerFilesAreGone() {
         assertFalse(File(dir, "BloomGeometry.kt").exists())
         assertFalse(File(dir, "WelcomeClock.kt").exists())
         assertFalse(File(dir, "ClockGeometry.kt").exists())
+        assertFalse(File(dir, "WelcomeFlower.kt").exists())
+        assertFalse(File(dir, "FlowerPlacement.kt").exists())
+        assertFalse(File("src/main/java/app/morning/glory/shared/flower/FlowerArt.kt").readText().contains("fun DrawScope.drawFlower"))
     }
 }

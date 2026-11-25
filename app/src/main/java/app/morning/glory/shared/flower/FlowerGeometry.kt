@@ -19,21 +19,15 @@ data class PetalShape(
 }
 
 /**
- * The Morning Glory flower art: six rounded petals, a smaller ring of six inside them and a small
- * hub. Pure shapes and timing, so they can be tested without drawing anything; [drawFlower] paints them.
+ * The Morning Glory flower's petals (an outer ring of six rounded petals and a smaller ring of six
+ * inside them) and the slow drift timing. The logo's heart is the inner ring, and the large versions of
+ * the logo drift at this pace. Pure shapes and timing, so they can be tested without drawing anything.
  */
 object FlowerGeometry {
     const val PETALS = 6
 
     /** The inner ring is the outer one scaled down. */
     const val INNER_SCALE = 0.52f
-
-    /** Radius of the centre disc, a share of the outer radius. */
-    const val HUB_RADIUS = 0.104f
-
-    /** Opacity of the outer petals and of the inner ring (the inner ring is a soft glow). */
-    const val OUTER_ALPHA = 0.8f
-    const val INNER_ALPHA = 0.22f
 
     val outer = PetalShape(centreDistance = 0.521f, radiusAlong = 0.479f, radiusAcross = 0.281f)
     val inner = outer.scaled(INNER_SCALE)
