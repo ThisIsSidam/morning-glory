@@ -46,6 +46,23 @@ class ThemeUsageSourceTest {
     }
 
     @Test
+    fun flowerAndClockDeclareNoColours() {
+        // The generated fallback scheme in ui/theme/Color.kt is the only place with colour literals.
+        val hardcoded = Regex("""Color\(\s*0x|Color\.(White|Black|Red|Green|Blue|Gray|Yellow|Cyan|Magenta)\b|colorResource|R\.color\.""")
+        val offenders = kotlinFiles("shared/flower", "shared/clock")
+        val names = offenders.filter { hardcoded.containsMatchIn(it.readText()) }.map { it.name }
+        assertEquals("take colours from MaterialTheme.colorScheme", emptyList<String>(), names)
+    }
+
+    @Test
+    fun onlyTheFallbackSchemeHasColourLiterals() {
+        val literal = Regex("""Color\(\s*0x""")
+        val offenders = kotlinFiles("ui", "shared", "core")
+            .filter { literal.containsMatchIn(it.readText()) }.map { it.name }
+        assertEquals(listOf("Color.kt"), offenders)
+    }
+
+    @Test
     fun scannerKotlinDeclaresNoColours() {
         val hardcoded = Regex("""Color\(\s*0x|Color\.(White|Black|Red|Green|Blue|Gray|Yellow|Cyan|Magenta)\b|colorResource|R\.color\.|@color/""")
         val offenders = kotlinFiles("ui/qr_scanner")

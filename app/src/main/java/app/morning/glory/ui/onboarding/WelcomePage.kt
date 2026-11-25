@@ -1,6 +1,5 @@
 package app.morning.glory.ui.onboarding
 
-import android.provider.Settings
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -30,28 +29,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import app.morning.glory.R
+import app.morning.glory.shared.components.animationsEnabled
 import kotlinx.coroutines.launch
 
 /**
- * The first page: the app logo alone at the top left, about half of an analog clock peeking in
- * from the top right with its hands ticking, and the welcome text at the bottom. The clock slides
- * in and the text fades up over a couple of seconds. With system animations off everything is
- * simply there and the clock is a static picture of the time. All colours come from the theme.
+ * The first page: the app logo alone at the top left, about two thirds of the Morning Glory flower
+ * peeking in from the top right and drifting slowly (one turn every two minutes), and the welcome
+ * text at the bottom. The flower slides in and the text fades up over a couple of seconds. With
+ * system animations off everything is simply there and the flower is still. All colours come from
+ * the theme.
  */
 @Composable
 fun WelcomePage(stepLabel: String, onBegin: () -> Unit) {
     val animate = animationsEnabled()
-    val clockSlide = remember { Animatable(if (animate) 0f else 1f) }
-    val clockFade = remember { Animatable(if (animate) 0f else 1f) }
+    val flowerSlide = remember { Animatable(if (animate) 0f else 1f) }
+    val flowerFade = remember { Animatable(if (animate) 0f else 1f) }
     val textReveal = remember { Animatable(if (animate) 0f else 1f) }
     LaunchedEffect(animate) {
         if (animate) {
-            launch { clockSlide.animateTo(1f, tween(1_800, easing = CubicBezierEasing(0.2f, 0.7f, 0.3f, 1f))) }
-            launch { clockFade.animateTo(1f, tween(1_200)) }
+            launch { flowerSlide.animateTo(1f, tween(1_800, easing = CubicBezierEasing(0.2f, 0.7f, 0.3f, 1f))) }
+            launch { flowerFade.animateTo(1f, tween(1_200)) }
             textReveal.animateTo(
                 1f,
                 tween(durationMillis = 1_600, delayMillis = 900, easing = FastOutSlowInEasing)
@@ -60,8 +60,8 @@ fun WelcomePage(stepLabel: String, onBegin: () -> Unit) {
     }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-        val placement = clockPlacement(maxWidth.value, maxHeight.value)
-        WelcomeClock(
+        val placement = flowerPlacement(maxWidth.value, maxHeight.value)
+        WelcomeFlower(
             radius = placement.radius.dp,
             animate = animate,
             modifier = Modifier
@@ -70,8 +70,8 @@ fun WelcomePage(stepLabel: String, onBegin: () -> Unit) {
                     y = (placement.centerY - placement.radius).dp
                 )
                 .graphicsLayer {
-                    translationX = (1f - clockSlide.value) * 80.dp.toPx()
-                    alpha = clockFade.value
+                    translationX = (1f - flowerSlide.value) * 80.dp.toPx()
+                    alpha = flowerFade.value
                 }
         )
 
@@ -85,7 +85,7 @@ fun WelcomePage(stepLabel: String, onBegin: () -> Unit) {
                 .systemBarsPadding()
                 .padding(start = 8.dp)
                 .size(78.dp)
-                .graphicsLayer { alpha = clockFade.value }
+                .graphicsLayer { alpha = flowerFade.value }
         )
 
         Column(
@@ -128,14 +128,5 @@ fun WelcomePage(stepLabel: String, onBegin: () -> Unit) {
                 Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = null)
             }
         }
-    }
-}
-
-/** False when the user turned system animations off (animator duration scale 0). */
-@Composable
-private fun animationsEnabled(): Boolean {
-    val resolver = LocalContext.current.contentResolver
-    return remember {
-        Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
     }
 }
