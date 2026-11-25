@@ -45,7 +45,13 @@ singletons for core logic.
   its content stays vertically centred for any number of text lines.
 - **`MainActivity`**: The primary entry point. It redirects to `AlarmActivity` while an alarm is
   ringing, hosts the first-run onboarding, and otherwise hosts the `HomeScreen`.
-- **`ScannerActivity`**: A full-screen activity used to scan QR codes.
+- **`ScannerActivity`** (`ui/qr_scanner/`): Scans QR codes. A Compose screen (`ScannerScreen`: dimmed
+  scrim, rounded cutout, primary-colour corner brackets, close left and torch right below the
+  cutout) around zxing's camera view and `CaptureManager`. `ScanFrame` (pure, tested) is the single
+  source of the cutout: the overlay draws it and `ScannerBarcodeView` decodes exactly that square.
+  Both launch points (`AlarmScreen`, `QRCodeManagerSheet`) go through `rememberQrScanLauncher`,
+  which asks for the camera before the scanner opens (toast on denial, a dialog to app settings
+  once Android stops asking).
 
 ### Data Flow
 
