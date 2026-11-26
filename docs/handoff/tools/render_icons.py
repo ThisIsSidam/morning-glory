@@ -5,12 +5,13 @@ Needs only Pillow and logo_wedge.json (written by trace_logo.py from the release
 absolute to this machine. Run:  python3 docs/handoff/tools/render_icons.py
 
 What it writes
-  app/src/main/res/mipmap-*/ic_launcher_foreground.webp   adaptive foreground, transparent, 108 dp canvas
+  (the adaptive foreground is no longer a bitmap: see gen_icon_vectors.py)
   app/src/main/res/mipmap-*/ic_launcher.webp              legacy square icon: white tile + art
   app/src/main/res/mipmap-*/ic_launcher_round.webp        legacy round icon: white circle + art
   app/src/main/ic_launcher-playstore.png                  512 px Play Store master: white + art
 
-The adaptive background is plain white (values/ic_launcher_background.xml), so it is not rendered here.
+The adaptive layers are vector drawables written by gen_icon_vectors.py (colours come from values*/ic_launcher_colors.xml).
+The legacy tiles below are only used below Android 8, which the app no longer supports (minSdk 26), so they are kept for the record.
 The status-bar icon (drawable-*/ic_notification.png) is a one-colour silhouette of the same six wedges
 and is not touched.
 
@@ -103,15 +104,13 @@ def save(path, img):
 def main():
     for name, k in DENSITIES.items():
         d = f"{RES}/mipmap-{name}"
-        fg = round(108 * k)
-        save(f"{d}/ic_launcher_foreground.webp", art(fg, PROD_HEIGHT["foreground"] * SHRINK))
 
         legacy = round(48 * k)
         for fname, shape in (("ic_launcher.webp", "square"), ("ic_launcher_round.webp", "round")):
             base = tile(legacy, shape)
             base.alpha_composite(art(legacy, PROD_HEIGHT[shape] * SHRINK))
             save(f"{d}/{fname}", base)
-        print(name, "foreground", fg, "legacy", legacy)
+        print(name, "legacy", legacy)
 
     store = Image.new("RGBA", (512, 512), (255, 255, 255, 255))
     store.alpha_composite(art(512, PROD_HEIGHT["store"] * SHRINK))

@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.morning.glory.core.extensions.permissionSnapshot
+import app.morning.glory.core.launchericon.LauncherIconSwitcher
 import app.morning.glory.core.notifications.NotificationChannelType
 import app.morning.glory.core.onboarding.OnboardingPlan
 import app.morning.glory.core.onboarding.OnboardingStep
@@ -67,6 +68,15 @@ class MainActivity : ComponentActivity() {
                     HomeScreen()
                 }
             }
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // The launcher icon follows the Material colours setting; switching it while the app is on
+        // screen can close the app on some launchers, so it waits until the user has left.
+        if (!isChangingConfigurations && AppPreferences.isInitialized) {
+            LauncherIconSwitcher.sync(this)
         }
     }
 

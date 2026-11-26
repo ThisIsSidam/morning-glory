@@ -1,0 +1,176 @@
+"""Writes the launcher icon's vector layers from the logo's wedge outline.
+
+The icon has to take its colours from resources (dark mode, Material You), which a bitmap cannot, so the
+adaptive foreground is a vector drawable here. Same art as render_icons.py: six violet wedges with the
+flower's inner ring faintly inside them, shrunk by 29/33 as approved.
+
+Needs only logo_wedge.json. Paths are absolute to this machine. Run:  python3 docs/handoff/tools/gen_icon_vectors.py
+
+What it writes (app/src/main/res/drawable/)
+  ic_launcher_foreground.xml           default colours:  @color/ic_launcher_wedge on @color/ic_launcher_background
+  ic_launcher_foreground_material.xml  Material You:     @color/ic_launcher_material_wedge / _background
+  ic_launcher_monochrome.xml           one-colour layer for the system's themed icons (Android 13+)
+
+The heart is the background colour at 30 % over the wedges, clipped to them (never in the gaps), so it is
+white on white-and-violet, dark on dark-and-light-violet and tonal in the Material icons.
+The monochrome layer keeps the heart as a 30 % lighter patch inside the wedges.
+"""
+import json
+import math
+import os
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+REPO = "/home/anshu-ks/Documents/code/my-projects/morning-glory"
+DRAWABLE = f"{REPO}/app/src/main/res/drawable"
+WEDGE = json.load(open(f"{HERE}/logo_wedge.json"))["wedge"]  # x, y pairs, farthest point at distance 1, y down
+
+CANVAS = 108.0
+# Same numbers as render_icons.py and shared/logo/LogoGeometry.kt.
+SHRINK = 29 / 33
+FOREGROUND_HEIGHT = 0.5926  # the released art's height over the 108 dp canvas
+RADIUS = FOREGROUND_HEIGHT * SHRINK * CANVAS / 2
+INNER_SCALE = 0.52
+CENTRE_DISTANCE, RADIUS_ALONG, RADIUS_ACROSS = 0.521, 0.479, 0.281
+HEART_RADIUS = 0.99
+HEART_ALPHA = 0.30
+
+
+def turned(points, degrees, scale=RADIUS, centre=CANVAS / 2):
+    a = math.radians(degrees)
+    c, s = math.cos(a), math.sin(a)
+    return [(centre + (x * c - y * s) * scale, centre + (x * s + y * c) * scale) for x, y in points]
+
+
+def heart_petal(steps=96):
+    """One petal of the flower's inner ring as an ellipse pointing up, shares of the logo's radius."""
+    k = INNER_SCALE * HEART_RADIUS
+    d, a, b = CENTRE_DISTANCE * k, RADIUS_ALONG * k, RADIUS_ACROSS * k
+    return [(b * math.cos(2 * math.pi * i / steps), -d + a * math.sin(2 * math.pi * i / steps)) for i in range(steps)]
+
+
+def area(poly):
+    return sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(poly, poly[1:] + poly[:1])) / 2
+
+
+def clip(subject, convex_clip):
+    """Sutherland-Hodgman: the part of subject inside the convex clip polygon."""
+    if area(convex_clip) < 0:
+        convex_clip = convex_clip[::-1]
+    out = subject
+    for (x1, y1), (x2, y2) in zip(convex_clip, convex_clip[1:] + convex_clip[:1]):
+        def inside(p):
+            return (x2 - x1) * (p[1] - y1) - (y2 - y1) * (p[0] - x1) >= 0
+
+        def cross(p, q):
+            d1 = (x2 - x1) * (p[1] - y1) - (y2 - y1) * (p[0] - x1)
+            d2 = (x2 - x1) * (q[1] - y1) - (y2 - y1) * (q[0] - x1)
+            t = d1 / (d1 - d2)
+            return (p[0] + t * (q[0] - p[0]), p[1] + t * (q[1] - p[1]))
+
+        src, out = out, []
+        for p, q in zip(src, src[1:] + src[:1]):
+            if inside(p):
+                out.append(p)
+                if not inside(q):
+                    out.append(cross(p, q))
+            elif inside(q):
+                out.append(cross(p, q))
+        if not out:
+            break
+    return out
+
+
+def simplify(poly, epsilon=0.04):
+    """Douglas-Peucker on a closed polygon; 0.04 dp on a 108 dp canvas is far below a pixel."""
+    def rdp(pts):
+        (x1, y1), (x2, y2) = pts[0], pts[-1]
+        dx, dy = x2 - x1, y2 - y1
+        norm = math.hypot(dx, dy) or 1e-9
+        index, far = 0, 0.0
+        for i, (x, y) in enumerate(pts[1:-1], 1):
+            dist = abs(dy * (x - x1) - dx * (y - y1)) / norm
+            if dist > far:
+                index, far = i, dist
+        if far <= epsilon:
+            return [pts[0], pts[-1]]
+        return rdp(pts[: index + 1])[:-1] + rdp(pts[index:])
+
+    # Split the ring at its two farthest-apart vertices so both halves are open curves.
+    n = len(poly)
+    a = 0
+    b = max(range(n), key=lambda i: math.dist(poly[a], poly[i]))
+    first = rdp(poly[a : b + 1])
+    second = rdp(poly[b:] + poly[: a + 1])
+    return first[:-1] + second[:-1]
+
+
+def path_data(poly):
+    poly = simplify(poly)
+    pts = " ".join(f"L{x:.2f},{y:.2f}" for x, y in poly[1:])
+    return f"M{poly[0][0]:.2f},{poly[0][1]:.2f} {pts} Z"
+
+
+def shapes():
+    """(wedge, heart patch) polygons for the six wedges, in 108 dp canvas coordinates."""
+    petal = heart_petal()
+    result = []
+    for k in range(6):
+        wedge = turned(WEDGE, 60 * k)
+        result.append((wedge, clip(wedge, turned(petal, 60 * k))))
+    return result
+
+
+HEAD = """<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated by docs/handoff/tools/gen_icon_vectors.py; do not edit by hand. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+"""
+
+
+def layer(wedge_color, heart_color):
+    body = []
+    for wedge, heart in shapes():
+        body.append(f'    <path android:fillColor="{wedge_color}" android:pathData="{path_data(wedge)}" />')
+    for _, heart in shapes():
+        body.append(
+            f'    <path android:fillColor="{heart_color}" android:fillAlpha="{HEART_ALPHA}" '
+            f'android:pathData="{path_data(heart)}" />'
+        )
+    return HEAD + "\n".join(body) + "\n</vector>\n"
+
+
+def monochrome():
+    """Wedges with the heart's patch cut out, then the patch again at 70 % opacity (white-on-violet is 30 % paler)."""
+    body = []
+    for wedge, heart in shapes():
+        body.append(
+            f'    <path android:fillColor="#FF000000" android:fillType="evenOdd" '
+            f'android:pathData="{path_data(wedge)} {path_data(heart)}" />'
+        )
+    for _, heart in shapes():
+        body.append(
+            f'    <path android:fillColor="#FF000000" android:fillAlpha="{1 - HEART_ALPHA:.2f}" '
+            f'android:pathData="{path_data(heart)}" />'
+        )
+    return HEAD + "\n".join(body) + "\n</vector>\n"
+
+
+def main():
+    files = {
+        "ic_launcher_foreground.xml": layer("@color/ic_launcher_wedge", "@color/ic_launcher_background"),
+        "ic_launcher_foreground_material.xml": layer(
+            "@color/ic_launcher_material_wedge", "@color/ic_launcher_material_background"
+        ),
+        "ic_launcher_monochrome.xml": monochrome(),
+    }
+    for name, text in files.items():
+        with open(f"{DRAWABLE}/{name}", "w") as f:
+            f.write(text)
+        print(name, len(text), "bytes")
+
+
+if __name__ == "__main__":
+    main()

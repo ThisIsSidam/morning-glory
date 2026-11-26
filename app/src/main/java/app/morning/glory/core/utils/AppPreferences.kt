@@ -257,6 +257,20 @@ object AppPreferences {
         }
 
 
+    // -- -- Appearance -- -- //
+
+    /**
+     * Whether the app (and its launcher icon) takes its colours from the wallpaper on Android 12+.
+     * On by default, as the app always did; below Android 12 it has no effect.
+     */
+    const val MATERIAL_YOU_KEY = "material_you"
+    var materialYouEnabled: Boolean
+        get() = prefs.getBoolean(MATERIAL_YOU_KEY, true)
+        set(value) {
+            prefs.edit { putBoolean(MATERIAL_YOU_KEY, value) }
+        }
+
+
     // -- -- Alarm screen look -- -- //
 
     const val ALARM_BACKGROUND_KEY = "alarm_bg"

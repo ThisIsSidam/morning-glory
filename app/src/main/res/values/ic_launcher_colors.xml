@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The launcher icon's colours. The adaptive icons (mipmap-anydpi-v26) and the in-app icon badge read these,
+  so one set per situation is enough:
+    values              default icon, light      brand violet on white
+    values-night        default icon, dark       light violet on deep violet
+    values-v31          Material icon, light     the wallpaper's accent (Android 12+)
+    values-night-v31    Material icon, dark
+  The Material colours here (below Android 12) are only a fallback: that icon is never enabled there.
+-->
+<resources>
+    <color name="ic_launcher_background">#FFFFFF</color>
+    <color name="ic_launcher_wedge">#822BE8</color>
+    <color name="ic_launcher_material_background">#FFFFFF</color>
+    <color name="ic_launcher_material_wedge">#822BE8</color>
+</resources>

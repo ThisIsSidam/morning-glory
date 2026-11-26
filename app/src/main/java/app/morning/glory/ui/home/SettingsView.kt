@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreTime
 import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material.icons.filled.ScreenLockPortrait
@@ -48,12 +49,14 @@ import app.morning.glory.core.extensions.isIgnoringBatteryOptimizations
 import app.morning.glory.core.extensions.openFullScreenIntentSettings
 import app.morning.glory.core.extensions.openNotificationSettings
 import app.morning.glory.core.extensions.requestIgnoreBatteryOptimizations
+import app.morning.glory.core.launchericon.LauncherIconPolicy
 import app.morning.glory.core.utils.AppPreferences
 import app.morning.glory.shared.components.PermissionStatusRow
 import app.morning.glory.shared.components.SettingsChevron
 import app.morning.glory.shared.components.SettingsDropdownRow
 import app.morning.glory.shared.components.SettingsRow
 import app.morning.glory.shared.components.SettingsSection
+import app.morning.glory.shared.components.SettingsSwitchRow
 import app.morning.glory.shared.components.rememberResumedCheck
 import app.morning.glory.ui.home.components.sheets.AboutSheetBody
 import app.morning.glory.ui.home.components.sheets.QRCodeManagerSheetBody
@@ -80,6 +83,7 @@ fun SettingsView(onBack: () -> Unit, onOpenAlarmScreen: () -> Unit) {
     var snoozeLimit by remember { mutableIntStateOf(AppPreferences.maxSnoozeCount) }
     var snoozeDuration by remember { mutableIntStateOf(AppPreferences.snoozeDurationMinutes) }
     var wakeCheckTime by remember { mutableIntStateOf(AppPreferences.wakeCheckAlarmTime) }
+    var materialYou by remember { mutableStateOf(AppPreferences.materialYouEnabled) }
 
     if (showSettingsSheet != SettingsSheet.NONE) {
         ModalBottomSheet(
@@ -225,6 +229,26 @@ fun SettingsView(onBack: () -> Unit, onOpenAlarmScreen: () -> Unit) {
 
             if (!reliabilityNeedsAttention) {
                 ReliabilitySection()
+            }
+
+            // Material colours exist from Android 12; below that there is nothing to choose.
+            if (LauncherIconPolicy.materialAvailable(Build.VERSION.SDK_INT)) {
+                SettingsSection("Appearance") {
+                    row { position ->
+                        SettingsSwitchRow(
+                            title = "Material You colours",
+                            subtitle = "Colours from your wallpaper for the app and its icon. " +
+                                    "The icon changes once you leave the app.",
+                            icon = Icons.Default.ColorLens,
+                            position = position,
+                            checked = materialYou,
+                            onCheckedChange = {
+                                materialYou = it
+                                AppPreferences.materialYouEnabled = it
+                            }
+                        )
+                    }
+                }
             }
 
             SettingsSection("About") {

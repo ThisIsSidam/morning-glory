@@ -36,15 +36,45 @@
         android:theme="@style/Theme.MorningGlory"
         tools:targetApi="31">
 
+        <!-- Opened through one of the two launcher entries below, never directly. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:theme="@style/Theme.MorningGlory">
+            android:theme="@style/Theme.MorningGlory" />
+
+        <!--
+          The launcher icon is one of these two entries, exactly one enabled at a time; the app switches
+          them (LauncherIconSwitcher) when the Material colours setting changes. Which starts enabled
+          is in values*/launcher_icon.xml. Light and dark, and the wallpaper's colours, are resolved by
+          the system from the icon's resources, not by switching.
+        -->
+        <activity-alias
+            android:name=".LauncherDefault"
+            android:enabled="@bool/launcher_default_enabled"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_round"
+            android:targetActivity=".MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+
+        <activity-alias
+            android:name=".LauncherMaterial"
+            android:enabled="@bool/launcher_material_enabled"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_material"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_material_round"
+            android:targetActivity=".MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <activity
             android:name=".ui.alarm.AlarmActivity"

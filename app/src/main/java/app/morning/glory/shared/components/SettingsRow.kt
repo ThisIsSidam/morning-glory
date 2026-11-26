@@ -18,6 +18,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -95,6 +96,26 @@ fun SettingsRow(
             trailing()
         }
     }
+}
+
+/** A row with an on/off switch; tapping anywhere on the row flips it. */
+@Composable
+fun SettingsSwitchRow(
+    title: String,
+    position: GroupPosition,
+    icon: ImageVector,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    subtitle: String? = null
+) {
+    SettingsRow(
+        title = title,
+        subtitle = subtitle,
+        icon = icon,
+        position = position,
+        onClick = { onCheckedChange(!checked) },
+        trailing = { Switch(checked = checked, onCheckedChange = null) }
+    )
 }
 
 /** A right-pointing chevron for rows that open something. */
