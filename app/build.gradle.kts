@@ -58,6 +58,7 @@ dependencies {
     implementation(libs.material)
     implementation(libs.zxing.core)
     implementation(libs.gson)
+    implementation(libs.materialkolor)
     implementation(libs.compose.material.icons)
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
