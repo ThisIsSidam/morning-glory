@@ -37,7 +37,7 @@ class AlarmLockTest {
     @Test
     fun anOutOfRangeGoalIsBroughtIntoRange() {
         assertEquals(AlarmLock.Steps(10), lock(LockMode.STEPS, goal = 0))
-        assertEquals(AlarmLock.Steps(100), lock(LockMode.STEPS, goal = 999))
+        assertEquals(AlarmLock.Steps(200), lock(LockMode.STEPS, goal = 999))
     }
 
     @Test

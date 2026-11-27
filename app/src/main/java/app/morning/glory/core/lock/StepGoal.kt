@@ -5,8 +5,8 @@ import kotlin.math.roundToInt
 /** Limits and wording for the number of steps the Steps lock asks for. */
 object StepGoal {
     const val MIN = 10
-    const val MAX = 100
-    const val DEFAULT = 30
+    const val MAX = 200
+    const val DEFAULT = 50
 
     /** A walking step is about this long; only used to say roughly how far the goal is. */
     private const val METRES_PER_STEP = 0.7

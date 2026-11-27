@@ -10,8 +10,8 @@ class StepGoalTest {
     @Test
     fun theLimitsAreTenToOneHundredWithThirtyAsTheDefault() {
         assertEquals(10, StepGoal.MIN)
-        assertEquals(100, StepGoal.MAX)
-        assertEquals(30, StepGoal.DEFAULT)
+        assertEquals(200, StepGoal.MAX)
+        assertEquals(50, StepGoal.DEFAULT)
         assertTrue(StepGoal.DEFAULT in StepGoal.MIN..StepGoal.MAX)
     }
 
@@ -20,7 +20,7 @@ class StepGoalTest {
         assertEquals(10, StepGoal.coerce(-3))
         assertEquals(10, StepGoal.coerce(0))
         assertEquals(37, StepGoal.coerce(37))
-        assertEquals(100, StepGoal.coerce(101))
+        assertEquals(200, StepGoal.coerce(201))
     }
 
     @Test
@@ -28,12 +28,12 @@ class StepGoalTest {
         // No rounding: 37 steps walked is a goal of 37.
         assertEquals(37, StepGoal.fromMeasured(37))
         assertEquals(42, StepGoal.fromMeasured(42))
-        assertEquals(100, StepGoal.fromMeasured(100))
+        assertEquals(200, StepGoal.fromMeasured(200))
     }
 
     @Test
     fun aMeasuredWalkIsCappedAtTheMaximum() {
-        assertEquals(100, StepGoal.fromMeasured(130))
+        assertEquals(200, StepGoal.fromMeasured(250))
         assertEquals(10, StepGoal.fromMeasured(10))
     }
 
@@ -51,11 +51,12 @@ class StepGoalTest {
         assertEquals(20, StepGoal.approximateMetres(30))
         assertEquals(25, StepGoal.approximateMetres(35))
         assertEquals(70, StepGoal.approximateMetres(100))
+        assertEquals(140, StepGoal.approximateMetres(200))
     }
 
     @Test
     fun theSummaryNamesTheGoalOnlyWhenItDiffersFromTheWalk() {
         assertEquals("You walked 37 steps.", StepGoal.measuredSummary(37))
-        assertEquals("You walked 130 steps. Set to 100.", StepGoal.measuredSummary(130))
+        assertEquals("You walked 250 steps. Set to 200.", StepGoal.measuredSummary(250))
     }
 }

@@ -6,7 +6,7 @@ Designs were reviewed on the visual companion (final page `lock-final.html`, fiv
 
 - One lock at a time: **Off / QR code / Steps** (`LockMode`). A saved QR code is kept when the user switches to Steps. An install from before the setting existed keeps its lock: a saved code means QR.
 - Sleep alarms only, like the QR lock.
-- Steps: goal 10..100 (default 30, about 0.7 m a step), needs the Physical activity permission (`ACTIVITY_RECOGNITION`, Android 10+) and a step sensor (detector, else counter). The Steps choice is hidden when the phone has no step sensor. If the permission is off or the sensor fails the alarm screen shows a note and a plain **Stop** (the lock never traps the user).
+- Steps: goal 10..200 (default 50, about 0.7 m a step), needs the Physical activity permission (`ACTIVITY_RECOGNITION`, Android 10+) and a step sensor (detector, else counter). The Steps choice is hidden when the phone has no step sensor. If the permission is off or the sensor fails the alarm screen shows a note and a plain **Stop** (the lock never traps the user).
 - Counting lives in `AlarmService` so it survives the screen turning off. Snoozing stops the service, so the count restarts when the alarm rings again.
 - Reaching the goal silences the alarm, shows "Good morning" for a moment, then stops it.
 - **Measure the steps** (sheet on the Dismiss lock page): counting starts when the sheet opens, the button is greyed until 10 steps, "Stop and use N steps" uses the **exact** count (no rounding), capped at 100.

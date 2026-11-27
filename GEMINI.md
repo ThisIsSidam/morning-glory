@@ -96,8 +96,8 @@ singletons for core logic.
   `StepsAvailability` into `None` / `Qr(code)` / `Steps(goal)` / `StepsUnavailable(reason)`; nap alarms
   are never locked, a QR lock without a code is no lock, and Steps that cannot be counted (permission
   off, no sensor) fall back to a plain Stop with a note so the lock never traps the user. `AlarmLocks.current`
-  reads it for the service and the activity; a preview passes `AlarmLock.None`. Steps: goal 10..100
-  (default 30, `StepGoal`, about 0.7 m a step), needs the Physical activity permission
+  reads it for the service and the activity; a preview passes `AlarmLock.None`. Steps: goal 10..200
+  (default 50, `StepGoal`, about 0.7 m a step), needs the Physical activity permission
   (`ACTIVITY_RECOGNITION`, Android 10+; the page asks when Steps is chosen and sends the user to the
   app settings after two refusals) and a step sensor (`StepSensors`; the Steps choice is hidden without
   one). Counting lives in `AlarmService` (so it goes on with the screen off): `StepCounter` registers a
