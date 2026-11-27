@@ -217,6 +217,16 @@ singletons for core logic.
     - `drawable/`: Vector and bitmap assets.
     - `values/`: Strings, themes, and colors.
 
+## Release signing
+
+Releases are signed with a key that is NOT in the repo (created 2026-11-28 for v1.2.0; the v1.0/v1.1 key was
+lost, so v1.2.0 needs a one-time uninstall by users of those versions). `app/build.gradle.kts` reads
+`keystore.properties` in the project root (git-ignored: `storeFile`, `storePassword`, `keyAlias`,
+`keyPassword`) or, on CI, the env vars `KEYSTORE_FILE`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD`.
+With neither, `assembleRelease` produces an unsigned APK. Never commit a `.jks` or the properties file, and
+never change the key again: every user would have to uninstall. Keep a backup of the keystore and its
+password outside this machine.
+
 ## Future Roadmap
 
 - **NFC Support**: Implementing NFC tag scanning as an alternative dismissal method.
