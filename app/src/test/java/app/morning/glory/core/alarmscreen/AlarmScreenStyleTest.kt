@@ -13,8 +13,6 @@ class AlarmScreenStyleTest {
     fun defaultKeepsTodaysLook() {
         assertEquals(AlarmBackground.Gradient(GradientPreset.THEME), default.background)
         assertEquals(0, default.blurPercent)
-        assertEquals(ClockStyle.DIGITAL, default.clock)
-        assertEquals(ControlsStyle.PILLS, default.controls)
     }
 
     @Test
@@ -60,38 +58,30 @@ class AlarmScreenStyleTest {
                 PatternPreset.entries.map { AlarmBackground.Pattern(it, animated = true).key } +
                 AlarmBackground.Image.key
         assertEquals(keys.size, keys.toSet().size)
-        assertEquals(ClockStyle.entries.size, ClockStyle.entries.map { it.key }.toSet().size)
-        assertEquals(ControlsStyle.entries.size, ControlsStyle.entries.map { it.key }.toSet().size)
     }
 
     @Test
     fun fromStoredReadsEveryField() {
-        val style = AlarmScreenStyle.fromStored(
-            background = "pattern:waves:animated", blurPercent = 40, clock = "analog", controls = "slide"
-        )
+        val style = AlarmScreenStyle.fromStored(background = "pattern:waves:animated", blurPercent = 40)
         assertEquals(AlarmBackground.Pattern(PatternPreset.WAVES, animated = true), style.background)
         assertEquals(40, style.blurPercent)
-        assertEquals(ClockStyle.ANALOG, style.clock)
-        assertEquals(ControlsStyle.SLIDE, style.controls)
     }
 
     @Test
     fun fromStoredWithNothingStoredIsTheDefault() =
-        assertEquals(default, AlarmScreenStyle.fromStored(null, 0, null, null))
+        assertEquals(default, AlarmScreenStyle.fromStored(null, 0))
 
     @Test
-    fun fromStoredIgnoresUnknownClockAndControls() {
-        val style = AlarmScreenStyle.fromStored("gradient:dusk", 0, "roman", "swipe-up")
-        assertEquals(ClockStyle.DIGITAL, style.clock)
-        assertEquals(ControlsStyle.PILLS, style.controls)
+    fun fromStoredReadsADuskGradient() {
+        val style = AlarmScreenStyle.fromStored("gradient:dusk", 0)
         assertEquals(AlarmBackground.Gradient(GradientPreset.DUSK), style.background)
     }
 
     @Test
     fun blurIsClampedToZeroToOneHundred() {
-        assertEquals(0, AlarmScreenStyle.fromStored(null, -5, null, null).blurPercent)
-        assertEquals(100, AlarmScreenStyle.fromStored(null, 250, null, null).blurPercent)
-        assertEquals(37, AlarmScreenStyle.fromStored(null, 37, null, null).blurPercent)
+        assertEquals(0, AlarmScreenStyle.fromStored(null, -5).blurPercent)
+        assertEquals(100, AlarmScreenStyle.fromStored(null, 250).blurPercent)
+        assertEquals(37, AlarmScreenStyle.fromStored(null, 37).blurPercent)
     }
 
     @Test
@@ -120,7 +110,5 @@ class AlarmScreenStyleTest {
     @Test
     fun everyPresetHasALabel() {
         assertTrue(PatternPreset.entries.all { it.label.isNotBlank() })
-        assertTrue(ClockStyle.entries.all { it.label.isNotBlank() })
-        assertTrue(ControlsStyle.entries.all { it.label.isNotBlank() })
     }
 }

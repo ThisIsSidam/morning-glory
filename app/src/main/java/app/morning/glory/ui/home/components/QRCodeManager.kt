@@ -1,4 +1,4 @@
-package app.morning.glory.ui.home.components.sheets
+package app.morning.glory.ui.home.components
 
 import android.content.SharedPreferences
 import androidx.compose.animation.animateContentSize
@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,9 +24,12 @@ import androidx.compose.ui.unit.dp
 import app.morning.glory.core.utils.AppPreferences
 import app.morning.glory.ui.qr_scanner.rememberQrScanLauncher
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * The saved alarm QR code: what it is for, a button to scan a new one and, when one is saved, a button
+ * to delete it. Shown on the Dismiss lock page while the QR code lock is chosen.
+ */
 @Composable
-fun QRCodeManagerSheetBody() {
+fun QRCodeManager() {
     var alarmCode by remember { mutableStateOf(AppPreferences.alarmCode) }
 
     DisposableEffect(Unit) {
@@ -48,7 +50,7 @@ fun QRCodeManagerSheetBody() {
         modifier = Modifier
             .fillMaxWidth()
             .animateContentSize()
-            .padding(16.dp)
+            .padding(vertical = 16.dp)
     ) {
         Text(
             text = "Saved QR Codes",

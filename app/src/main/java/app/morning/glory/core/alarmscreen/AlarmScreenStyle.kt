@@ -1,27 +1,5 @@
 package app.morning.glory.core.alarmscreen
 
-/** How the time is drawn on the alarm screen. */
-enum class ClockStyle(val key: String, val label: String) {
-    DIGITAL("digital", "Digital"),
-    STACKED("stacked", "Stacked"),
-    ANALOG("analog", "Analog");
-
-    companion object {
-        fun fromKey(raw: String?): ClockStyle = entries.firstOrNull { it.key == raw } ?: DIGITAL
-    }
-}
-
-/** How the user stops or snoozes the alarm. */
-enum class ControlsStyle(val key: String, val label: String) {
-    PILLS("pills", "Buttons"),
-    SLIDE("slide", "Slide"),
-    ROUND("round", "Round");
-
-    companion object {
-        fun fromKey(raw: String?): ControlsStyle = entries.firstOrNull { it.key == raw } ?: PILLS
-    }
-}
-
 /** What is drawn behind the clock. The stored form is [key]; anything unrecognised parses to the default. */
 sealed interface AlarmBackground {
     val key: String
@@ -74,15 +52,13 @@ sealed interface AlarmBackground {
 }
 
 /**
- * Everything the user can change about the alarm screen. The defaults are the look the screen had
- * before it became customizable: the theme gradient, a big digital clock and two buttons.
+ * Everything the user can change about the alarm screen: what is behind the clock. The clock and the
+ * buttons are fixed (a big digital clock and quiet pill buttons).
  */
 data class AlarmScreenStyle(
     val background: AlarmBackground = AlarmBackground.DEFAULT,
     /** Blur of a custom image, 0 (sharp) to 100. Ignored for gradients and patterns. */
-    val blurPercent: Int = 0,
-    val clock: ClockStyle = ClockStyle.DIGITAL,
-    val controls: ControlsStyle = ControlsStyle.PILLS
+    val blurPercent: Int = 0
 ) {
     companion object {
         val DEFAULT = AlarmScreenStyle()
@@ -90,14 +66,10 @@ data class AlarmScreenStyle(
         /** Builds a style from the raw stored values; missing or unrecognised values become the defaults. */
         fun fromStored(
             background: String?,
-            blurPercent: Int,
-            clock: String?,
-            controls: String?
+            blurPercent: Int
         ) = AlarmScreenStyle(
             background = AlarmBackground.parse(background),
-            blurPercent = blurPercent.coerceIn(0, 100),
-            clock = ClockStyle.fromKey(clock),
-            controls = ControlsStyle.fromKey(controls)
+            blurPercent = blurPercent.coerceIn(0, 100)
         )
     }
 }

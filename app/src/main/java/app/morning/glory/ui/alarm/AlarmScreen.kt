@@ -14,7 +14,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -26,54 +28,71 @@ import androidx.compose.ui.unit.sp
 import app.morning.glory.R
 import app.morning.glory.core.alarmscreen.AlarmScreenStyle
 import app.morning.glory.core.extensions.toast
-import app.morning.glory.core.utils.AlarmType
+import app.morning.glory.core.lock.AlarmLock
+import app.morning.glory.core.lock.StepProgress
+import app.morning.glory.core.lock.StepsAvailability
+import app.morning.glory.core.service.AlarmService
 import app.morning.glory.core.utils.AppPreferences
 import app.morning.glory.shared.components.animationsEnabled
 import app.morning.glory.shared.logo.MorningGloryLogo
 import app.morning.glory.ui.qr_scanner.rememberQrScanLauncher
+import kotlinx.coroutines.delay
 
 /**
  * The screen shown while an alarm rings: a backdrop, the Morning Glory mark, the clock and the
- * stop and snooze controls, all in the [style] the user chose in Settings. Everything is drawn
- * with theme colours; the caller wraps it in the dark theme so the light text is always readable.
+ * stop and snooze buttons. Only the backdrop is the user's choice (see [style]); everything is
+ * drawn with theme colours, and the caller wraps it in the dark theme so the light text is always
+ * readable.
  *
- * A sleep alarm with a QR code set replaces Stop with "Scan to dismiss" in every control style.
+ * What stops the alarm comes from [lock]:
+ * - none: a "Stop" button;
+ * - a QR code: "Scan to dismiss", and only a matching code stops the alarm;
+ * - steps: no button at all, the alarm stops by itself once the steps are walked, with a trail of
+ *   footprints and the count in the middle of the screen. If the steps cannot be counted (see
+ *   [AlarmLock.StepsUnavailable], or [progress] reporting a failure) it falls back to "Stop" and a note.
+ *
  * [imageStamp] only needs to change when the saved custom image was replaced.
  */
 @Composable
 fun AlarmScreen(
-    alarmType: AlarmType,
     style: AlarmScreenStyle,
+    lock: AlarmLock,
     onDismiss: () -> Unit = {},
     onSnooze: () -> Unit,
     snoozeCount: Int,
-    imageStamp: Long = 0L
+    imageStamp: Long = 0L,
+    progress: StepProgress = AlarmService.progress
 ) {
-    val context = LocalContext.current
-    val alarmCode = remember { AppPreferences.alarmCode }
     val animate = animationsEnabled()
-
-    val stop = if (alarmCode != null && alarmType == AlarmType.SLEEP) {
-        val startScan = rememberQrScanLauncher { contents ->
-            if (alarmCode == contents) {
-                onDismiss()
-            } else {
-                Log.d("QRScannerScreen", "QR Code did not match: $contents")
-                context.toast("QR Code did not match the alarm code.")
-            }
-        }
-        StopAction(
-            label = "Scan to dismiss",
-            shortLabel = "Scan",
-            slideLabel = "Slide to scan",
-            iconRes = R.drawable.outline_qr_code_2_24,
-            onActivate = startScan
-        )
+    val countingFailed by progress.failed.collectAsState()
+    val effectiveLock = if (lock is AlarmLock.Steps && countingFailed) {
+        AlarmLock.StepsUnavailable(StepsAvailability.NO_SENSOR)
     } else {
-        StopAction(
+        lock
+    }
+
+    val stop: StopAction? = when (effectiveLock) {
+        is AlarmLock.Qr -> {
+            val context = LocalContext.current
+            val startScan = rememberQrScanLauncher { contents ->
+                if (effectiveLock.code == contents) {
+                    onDismiss()
+                } else {
+                    Log.d("QRScannerScreen", "QR Code did not match: $contents")
+                    context.toast("QR Code did not match the alarm code.")
+                }
+            }
+            StopAction(
+                label = "Scan to dismiss",
+                iconRes = R.drawable.outline_qr_code_2_24,
+                onActivate = startScan
+            )
+        }
+
+        is AlarmLock.Steps -> null
+
+        AlarmLock.None, is AlarmLock.StepsUnavailable -> StopAction(
             label = "Stop",
-            shortLabel = "Stop",
-            slideLabel = "Slide to stop",
             iconRes = R.drawable.round_cancel_24,
             onActivate = onDismiss
         )
@@ -88,19 +107,23 @@ fun AlarmScreen(
                 .padding(24.dp)
                 .padding(vertical = 48.dp),
             indicator = { AlarmIndicator() },
-            clock = {
-                AlarmClock(
-                    style = style.clock,
-                    animate = animate
-                )
+            clock = { AlarmClock() },
+            middle = when (effectiveLock) {
+                is AlarmLock.Steps -> ({ StepsMiddle(effectiveLock.goal, progress, animate, onDismiss) })
+                is AlarmLock.StepsUnavailable -> ({
+                    AlarmNote(
+                        text = stepsUnavailableNote(effectiveLock.reason),
+                        modifier = Modifier.padding(horizontal = 8.dp)
+                    )
+                })
+
+                else -> null
             },
             controls = {
                 AlarmControls(
-                    style = style.controls,
                     stop = stop,
                     canSnooze = snoozeCount < AppPreferences.maxSnoozeCount,
                     onSnooze = onSnooze,
-                    animate = animate,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 32.dp)
@@ -108,6 +131,25 @@ fun AlarmScreen(
             }
         )
     }
+}
+
+/** How long "Good morning" stays up before the alarm stops. */
+private const val DONE_SHOWN_MILLIS = 1_200L
+
+@Composable
+private fun StepsMiddle(goal: Int, progress: StepProgress, animate: Boolean, onDismiss: () -> Unit) {
+    val steps by progress.steps.collectAsState()
+    val done by progress.goalReached.collectAsState()
+
+    // The service has already silenced the alarm; this is only the moment to read "Good morning".
+    LaunchedEffect(done) {
+        if (done) {
+            delay(DONE_SHOWN_MILLIS)
+            onDismiss()
+        }
+    }
+
+    StepsPanel(steps = steps, goal = goal, done = done, animate = animate)
 }
 
 @Composable

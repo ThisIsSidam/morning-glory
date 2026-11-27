@@ -5,7 +5,6 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,9 +35,6 @@ import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -66,12 +62,10 @@ import androidx.compose.ui.unit.dp
 import app.morning.glory.core.alarmscreen.AlarmBackground
 import app.morning.glory.core.alarmscreen.AlarmImageStore
 import app.morning.glory.core.alarmscreen.AlarmScreenStyle
-import app.morning.glory.core.alarmscreen.ClockStyle
-import app.morning.glory.core.alarmscreen.ControlsStyle
 import app.morning.glory.core.alarmscreen.GradientPreset
 import app.morning.glory.core.alarmscreen.PatternPreset
 import app.morning.glory.core.extensions.toast
-import app.morning.glory.core.utils.AlarmType
+import app.morning.glory.core.lock.AlarmLock
 import app.morning.glory.core.utils.AppPreferences
 import app.morning.glory.shared.components.animationsEnabled
 import app.morning.glory.ui.alarm.AlarmActivity
@@ -185,8 +179,9 @@ fun AlarmScreenSettingsView(onBack: () -> Unit) {
             ) {
                 MorningGloryTheme(darkTheme = true) {
                     AlarmScreen(
-                        alarmType = AlarmType.SLEEP,
                         style = style,
+                        // The preview shows the look, so it always has the plain Stop button.
+                        lock = AlarmLock.None,
                         onSnooze = {},
                         snoozeCount = 0,
                         imageStamp = imageStamp
@@ -319,75 +314,7 @@ fun AlarmScreenSettingsView(onBack: () -> Unit) {
                 }
             }
 
-            // ---- Clock
-            SectionTitle("Clock")
-            Tile {
-                ChoiceRow(
-                    options = ClockStyle.entries,
-                    selected = style.clock,
-                    label = { it.label },
-                    onSelect = { update(style.copy(clock = it)) }
-                )
-            }
-
-            // ---- Buttons
-            SectionTitle("Stop and snooze")
-            Tile {
-                ChoiceRow(
-                    options = ControlsStyle.entries,
-                    selected = style.controls,
-                    label = { it.label },
-                    onSelect = { update(style.copy(controls = it)) }
-                )
-            }
-
             Spacer(modifier = Modifier.height(32.dp))
-        }
-    }
-}
-
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text = text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(start = 16.dp, top = 24.dp, bottom = 8.dp)
-    )
-}
-
-@Composable
-private fun Tile(content: @Composable () -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainer)
-            .padding(16.dp)
-    ) {
-        content()
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun <T> ChoiceRow(
-    options: List<T>,
-    selected: T,
-    label: (T) -> String,
-    onSelect: (T) -> Unit
-) {
-    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-        options.forEachIndexed { index, option ->
-            SegmentedButton(
-                selected = option == selected,
-                onClick = { onSelect(option) },
-                shape = SegmentedButtonDefaults.itemShape(index, options.size)
-            ) {
-                Text(label(option))
-            }
         }
     }
 }

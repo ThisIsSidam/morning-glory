@@ -17,7 +17,7 @@ class QrScanLaunchSourceTest {
     // The helper is called with a trailing lambda, so accept `(` or `{` after the name.
     private val usesHelper = Regex("""rememberQrScanLauncher\s*[({]""")
 
-    private val callSites = listOf("ui/alarm/AlarmScreen.kt", "ui/home/components/sheets/QRCodeManagerSheet.kt")
+    private val callSites = listOf("ui/alarm/AlarmScreen.kt", "ui/home/components/QRCodeManager.kt")
 
     @Test
     fun callSitesLaunchOnlyThroughTheHelper() {

@@ -20,6 +20,10 @@ class HomeDestinationTest {
         assertEquals(HomeDestination.SETTINGS, HomeDestination.ALARM_SCREEN.backTarget())
 
     @Test
+    fun backFromDismissLock_returnsToSettings() =
+        assertEquals(HomeDestination.SETTINGS, HomeDestination.DISMISS_LOCK.backTarget())
+
+    @Test
     fun backFromHome_leavesTheApp() =
         assertNull(HomeDestination.HOME.backTarget())
 

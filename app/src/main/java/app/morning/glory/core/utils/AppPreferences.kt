@@ -14,6 +14,8 @@ import app.morning.glory.core.extensions.getTime
 import app.morning.glory.core.extensions.putDuration
 import app.morning.glory.core.extensions.putLocalTime
 import app.morning.glory.core.extensions.putTime
+import app.morning.glory.core.lock.LockMode
+import app.morning.glory.core.lock.StepGoal
 import com.google.gson.Gson
 import com.google.gson.GsonBuilder
 import java.time.LocalTime
@@ -47,13 +49,33 @@ object AppPreferences {
 
 
     /**
-     * The QR Code value used for locking dismiss
+     * The QR Code value used for locking dismiss. It is kept when the lock is switched to Steps, so
+     * switching back needs no new scan.
      */
     const val ALARM_CODE_KEY = "alarm_code"
     var alarmCode: String?
         get() = prefs.getString(ALARM_CODE_KEY, null)
         set(value) {
             prefs.edit { putString(ALARM_CODE_KEY, value) }
+        }
+
+    /**
+     * How a sleep alarm is dismissed: with the Stop button, a QR code or by walking. Never saved
+     * before this setting existed, in which case a saved QR code counts as the QR lock.
+     */
+    const val LOCK_MODE_KEY = "lock_mode"
+    var lockMode: LockMode
+        get() = LockMode.resolve(prefs.getString(LOCK_MODE_KEY, null), hasQrCode = alarmCode != null)
+        set(value) {
+            prefs.edit { putString(LOCK_MODE_KEY, value.key) }
+        }
+
+    /** How many steps the Steps lock asks for, always within [StepGoal.MIN]..[StepGoal.MAX]. */
+    const val STEP_GOAL_KEY = "step_goal"
+    var stepGoal: Int
+        get() = StepGoal.coerce(prefs.getInt(STEP_GOAL_KEY, StepGoal.DEFAULT))
+        set(value) {
+            prefs.edit { putInt(STEP_GOAL_KEY, StepGoal.coerce(value)) }
         }
 
 
@@ -275,8 +297,9 @@ object AppPreferences {
 
     const val ALARM_BACKGROUND_KEY = "alarm_bg"
     const val ALARM_BACKGROUND_BLUR_KEY = "alarm_bg_blur"
-    const val ALARM_CLOCK_KEY = "alarm_clock"
-    const val ALARM_CONTROLS_KEY = "alarm_controls"
+
+    /** Keys of the clock and button styles the alarm screen used to offer; removed when the style is saved. */
+    private val RETIRED_ALARM_STYLE_KEYS = listOf("alarm_clock", "alarm_controls")
 
     /**
      * How the alarm screen looks. Read as one value (unknown or missing stored values become the
@@ -286,16 +309,13 @@ object AppPreferences {
     var alarmScreenStyle: AlarmScreenStyle
         get() = AlarmScreenStyle.fromStored(
             background = prefs.getString(ALARM_BACKGROUND_KEY, null),
-            blurPercent = prefs.getInt(ALARM_BACKGROUND_BLUR_KEY, 0),
-            clock = prefs.getString(ALARM_CLOCK_KEY, null),
-            controls = prefs.getString(ALARM_CONTROLS_KEY, null)
+            blurPercent = prefs.getInt(ALARM_BACKGROUND_BLUR_KEY, 0)
         )
         set(value) {
             prefs.edit {
                 putString(ALARM_BACKGROUND_KEY, value.background.key)
                 putInt(ALARM_BACKGROUND_BLUR_KEY, value.blurPercent.coerceIn(0, 100))
-                putString(ALARM_CLOCK_KEY, value.clock.key)
-                putString(ALARM_CONTROLS_KEY, value.controls.key)
+                RETIRED_ALARM_STYLE_KEYS.forEach { remove(it) }
             }
         }
 

@@ -18,7 +18,7 @@ import androidx.compose.material.icons.filled.MoreTime
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.QrCode
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.ScreenLockPortrait
 import androidx.compose.material.icons.filled.Snooze
 import androidx.compose.material.icons.filled.Timelapse
@@ -59,11 +59,9 @@ import app.morning.glory.shared.components.SettingsSection
 import app.morning.glory.shared.components.SettingsSwitchRow
 import app.morning.glory.shared.components.rememberResumedCheck
 import app.morning.glory.ui.home.components.sheets.AboutSheetBody
-import app.morning.glory.ui.home.components.sheets.QRCodeManagerSheetBody
 import app.morning.glory.ui.home.components.sheets.RingtoneManagerSheetBody
 
 enum class SettingsSheet {
-    QRSheet,
     RingtoneSheet,
     AboutSheet,
     NONE
@@ -71,7 +69,7 @@ enum class SettingsSheet {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsView(onBack: () -> Unit, onOpenAlarmScreen: () -> Unit) {
+fun SettingsView(onBack: () -> Unit, onOpenAlarmScreen: () -> Unit, onOpenDismissLock: () -> Unit) {
     val context = LocalContext.current
     // Computed once, so the section does not jump around when the user grants something
     val reliabilityNeedsAttention = remember { context.reliabilityNeedsAttention() }
@@ -84,6 +82,9 @@ fun SettingsView(onBack: () -> Unit, onOpenAlarmScreen: () -> Unit) {
     var snoozeDuration by remember { mutableIntStateOf(AppPreferences.snoozeDurationMinutes) }
     var wakeCheckTime by remember { mutableIntStateOf(AppPreferences.wakeCheckAlarmTime) }
     var materialYou by remember { mutableStateOf(AppPreferences.materialYouEnabled) }
+    // Read when the page opens; the Dismiss lock page is a separate screen, so they cannot change meanwhile.
+    val lockMode = remember { AppPreferences.lockMode }
+    val stepGoal = remember { AppPreferences.stepGoal }
 
     if (showSettingsSheet != SettingsSheet.NONE) {
         ModalBottomSheet(
@@ -91,7 +92,6 @@ fun SettingsView(onBack: () -> Unit, onOpenAlarmScreen: () -> Unit) {
             sheetState = sheetState,
         ) {
             when (showSettingsSheet) {
-                SettingsSheet.QRSheet -> QRCodeManagerSheetBody()
                 SettingsSheet.RingtoneSheet -> RingtoneManagerSheetBody()
                 SettingsSheet.AboutSheet -> AboutSheetBody()
                 else -> {}
@@ -159,18 +159,18 @@ fun SettingsView(onBack: () -> Unit, onOpenAlarmScreen: () -> Unit) {
                 }
                 row { position ->
                     SettingsRow(
-                        title = "QR Code",
-                        subtitle = "Manage QR codes for dismissing alarms",
-                        icon = Icons.Default.QrCode,
+                        title = "Dismiss lock",
+                        subtitle = lockMode.summary(stepGoal),
+                        icon = Icons.Default.Lock,
                         position = position,
-                        onClick = { showSettingsSheet = SettingsSheet.QRSheet },
+                        onClick = onOpenDismissLock,
                         trailing = { SettingsChevron() }
                     )
                 }
                 row { position ->
                     SettingsRow(
                         title = "Alarm screen",
-                        subtitle = "Background, clock and buttons",
+                        subtitle = "Choose the background",
                         icon = Icons.Default.Palette,
                         position = position,
                         onClick = onOpenAlarmScreen,

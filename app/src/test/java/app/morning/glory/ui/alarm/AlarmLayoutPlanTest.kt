@@ -88,4 +88,56 @@ class AlarmLayoutPlanTest {
         assertEquals(570f / 700f, p.clockScale, 0.0001f)
         assertEquals(880, p.controlsTop + 222)
     }
+
+    // ---- the optional middle part (the step trail, a note)
+
+    private fun withMiddle(
+        total: Int = 1000,
+        clock: Int = 140,
+        middle: Int = 250,
+        controls: Int = 60,
+        gap: Int = 24
+    ) = planAlarmLayout(total, 40, clock, controls, 32, 16, middleHeight = middle, middleGap = gap)
+
+    @Test
+    fun noMiddlePart_leavesTheOldPlanUntouched() {
+        val old = plan()
+        val none = planAlarmLayout(1000, 40, 140, 200, 32, 16, middleHeight = 0, middleGap = 24)
+        assertEquals(old.controlsTop, none.controlsTop)
+        assertEquals(old.clockTop, none.clockTop)
+        assertEquals(old.clockScale, none.clockScale, 0.0001f)
+    }
+
+    @Test
+    fun theMiddlePartSitsBetweenTheClockAndTheControlsWithItsGaps() {
+        val p = withMiddle()
+        val clockBottom = p.clockTop + 140
+        assertTrue(p.middleTop >= clockBottom + 16 + 24)
+        assertTrue(p.middleTop + 250 + 24 <= p.controlsTop)
+    }
+
+    @Test
+    fun theMiddlePartIsCentredBetweenTheClockAndTheControls() {
+        val p = withMiddle()
+        val above = p.middleTop - (p.clockTop + 140 + 16)
+        val below = p.controlsTop - (p.middleTop + 250)
+        assertEquals(above.toFloat(), below.toFloat(), 1f)
+    }
+
+    @Test
+    fun aMiddlePartMakesTheClockShrinkOnAShortScreen() {
+        // 600 - (40 + 32 + 16 + 60 + 250 + 48) = 154 left for a 300 tall clock.
+        val p = withMiddle(total = 600, clock = 300)
+        assertEquals(154f / 300f, p.clockScale, 0.0001f)
+        assertEquals(600, p.controlsTop + 60)
+    }
+
+    @Test
+    fun theControlsKeepTheirHeightWithAMiddlePartToo() {
+        for (total in 600..1200 step 50) {
+            val p = withMiddle(total = total)
+            assertTrue("total=$total", p.controlsTop + 60 <= total + 1)
+            assertTrue(p.middleTop >= p.clockTop)
+        }
+    }
 }

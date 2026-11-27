@@ -20,25 +20,56 @@ class AlarmScreenSourceTest {
     @Test
     fun screenStillDismissesWithTheQrCodeAndHonoursTheSnoozeLimit() {
         assertTrue(screen.contains("rememberQrScanLauncher"))
-        assertTrue(screen.contains("AlarmType.SLEEP"))
-        assertTrue(screen.contains("alarmCode == contents"))
+        assertTrue(screen.contains("is AlarmLock.Qr ->"))
+        assertTrue(screen.contains("effectiveLock.code == contents"))
         assertTrue(screen.contains("snoozeCount < AppPreferences.maxSnoozeCount"))
+    }
+
+    @Test
+    fun theLockIsDecidedByTheCallerSoAPreviewNeverAsksForAScanOrSteps() {
+        // AlarmScreen no longer reads the QR code or the lock mode itself.
+        assertFalse(screen.contains("AppPreferences.alarmCode"))
+        assertFalse(screen.contains("AppPreferences.lockMode"))
+        assertTrue(activity.contains("if (isPreview) AlarmLock.None else AlarmLocks.current(this, alarmType)"))
+    }
+
+    @Test
+    fun stepsThatCannotBeCountedFallBackToAPlainStopWithANote() {
+        assertTrue(screen.contains("is AlarmLock.StepsUnavailable"))
+        assertTrue(screen.contains("AlarmLock.None, is AlarmLock.StepsUnavailable -> StopAction("))
+        assertTrue("a sensor that fails once ringing must not trap the user", screen.contains("countingFailed"))
+        assertTrue(screen.contains("stepsUnavailableNote("))
+    }
+
+    @Test
+    fun theStepsLockHasNoStopButtonBecauseWalkingStopsTheAlarm() {
+        assertTrue(screen.contains("is AlarmLock.Steps -> null"))
+        assertTrue(screen.contains("onDismiss()"))
     }
 
     @Test
     fun screenIsBuiltFromTheStyle() {
         assertTrue(screen.contains("AlarmBackdrop("))
-        assertTrue(screen.contains("AlarmClock("))
+        assertTrue(screen.contains("AlarmClock()"))
         assertTrue(screen.contains("AlarmControls("))
-        assertTrue(screen.contains("style.clock"))
-        assertTrue(screen.contains("style.controls"))
     }
 
     @Test
-    fun everyControlStyleIsHandled() {
-        for (style in listOf("PILLS", "SLIDE", "ROUND")) {
-            assertTrue("ControlsStyle.$style", controls.contains("ControlsStyle.$style ->"))
+    fun theClockAndButtonsAreFixed() {
+        for (name in listOf("ClockStyle", "ControlsStyle", "SlideToStop", "StackedDigits", "RoundControls")) {
+            val offenders = dir.listFiles { f -> f.extension == "kt" }.orEmpty()
+                .filter { it.readText().contains(name) }.map { it.name }
+            assertEquals(name, emptyList<String>(), offenders)
         }
+    }
+
+    @Test
+    fun snoozeIsTheQuietButtonAndStopTheBrightOne() {
+        assertTrue(controls.contains("FilledTonalButton("))
+        val tonal = Regex("""FilledTonalButton\(""").findAll(controls).count()
+        val bright = Regex("""(?<![A-Za-z])Button\(""").findAll(controls).count()
+        assertEquals("one bright button: Stop, or Scan to dismiss", 1, bright)
+        assertEquals("one quiet button: Snooze", 1, tonal)
     }
 
     @Test

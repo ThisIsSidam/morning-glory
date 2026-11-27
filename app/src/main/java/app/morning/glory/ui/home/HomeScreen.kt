@@ -35,11 +35,15 @@ fun HomeScreen() {
         HomeDestination.NIGHT_CLOCK -> NightClockView(onBack = { destination = HomeDestination.HOME })
         HomeDestination.SETTINGS -> SettingsView(
             onBack = { destination = HomeDestination.HOME },
-            onOpenAlarmScreen = { destination = HomeDestination.ALARM_SCREEN }
+            onOpenAlarmScreen = { destination = HomeDestination.ALARM_SCREEN },
+            onOpenDismissLock = { destination = HomeDestination.DISMISS_LOCK }
         )
 
         HomeDestination.ALARM_SCREEN ->
             AlarmScreenSettingsView(onBack = { destination = HomeDestination.SETTINGS })
+
+        HomeDestination.DISMISS_LOCK ->
+            DismissLockView(onBack = { destination = HomeDestination.SETTINGS })
 
         HomeDestination.HOME -> {
             Scaffold(

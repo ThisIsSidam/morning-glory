@@ -13,6 +13,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import app.morning.glory.core.lock.AlarmLock
+import app.morning.glory.core.lock.AlarmLocks
 import app.morning.glory.core.service.AlarmService
 import app.morning.glory.core.utils.AlarmType
 import app.morning.glory.core.utils.AppAlarmManager
@@ -81,12 +83,14 @@ class AlarmActivity : ComponentActivity() {
         )
 
         val style = AppPreferences.alarmScreenStyle
+        // A preview from Settings only shows the look, so it never asks for a scan or for steps.
+        val lock = if (isPreview) AlarmLock.None else AlarmLocks.current(this, alarmType)
 
         setContent {
             MorningGloryTheme(darkTheme = true) {
                 AlarmScreen(
-                    alarmType = alarmType,
                     style = style,
+                    lock = lock,
                     onDismiss = {
                         if (!isPreview && isBound) {
                             alarmService.stopSelf()

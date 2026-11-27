@@ -6,12 +6,14 @@ enum class HomeDestination {
     NIGHT_CLOCK,
     SETTINGS,
     /** Settings → Alarm screen: how the ringing alarm looks. */
-    ALARM_SCREEN;
+    ALARM_SCREEN,
+    /** Settings → Dismiss lock: what a sleep alarm asks for before it stops. */
+    DISMISS_LOCK;
 
     /** Where system Back goes from here, or null when it should leave the app. */
     fun backTarget(): HomeDestination? = when (this) {
         HOME -> null
-        ALARM_SCREEN -> SETTINGS
+        ALARM_SCREEN, DISMISS_LOCK -> SETTINGS
         NIGHT_CLOCK, SETTINGS -> HOME
     }
 }
