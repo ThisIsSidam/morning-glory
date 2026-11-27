@@ -55,11 +55,12 @@ singletons for core logic.
   makes the Material entry the fresh-install default on Android 12+ so nothing is switched at first launch.
   Whether a launcher repaints the icon on a dark-mode or wallpaper change is the launcher's call, not the app's.
 - **Alarm screen look** (`core/alarmscreen/`, `ui/alarm/`, `ui/home/AlarmScreenSettingsView.kt`):
-  Settings → Alarm screen lets the user choose a background, a clock and the stop/snooze controls.
+  Settings → Alarm screen lets the user choose the background only; the clock (big digital) and the
+  buttons (pills: bright Stop or "Scan to dismiss", quiet tonal Snooze, on every screen) are fixed.
   `AlarmScreenStyle` (pure, JVM-tested) holds the choice and is stored by
-  `AppPreferences.alarmScreenStyle` (`alarm_bg`, `alarm_bg_blur`, `alarm_clock`, `alarm_controls`,
-  unknown or missing values fall back to today's look: theme gradient, digital clock, pill
-  buttons; there is no date on the alarm screen, by choice). Backgrounds are
+  `AppPreferences.alarmScreenStyle` (`alarm_bg`, `alarm_bg_blur`; unknown or missing values fall
+  back to the theme gradient; saving removes the retired `alarm_clock` / `alarm_controls` keys; there
+  is no date on the alarm screen, by choice). Backgrounds are
   `AlarmBackground.Gradient` (`GradientPreset`, colours are `ThemeColor` roles resolved against the
   scheme, never literals), `Pattern(preset, animated)` (`PatternPreset`; the geometry is pure in
   `PatternGeometry`) or `Image`. A pattern is stored as `pattern:<key>` or `pattern:<key>:animated`,
@@ -77,25 +78,56 @@ singletons for core logic.
   Photo Picker, is downscaled to 1920 px with its EXIF rotation applied and kept as one private
   JPEG (`AlarmImageStore`, maths in `ImageMath`), so the alarm never depends on the original photo
   or a storage permission. Blur is `Modifier.blur` on Android 12+ and a shrink-and-stretch soft
-  fallback below; over an image a `scrim` layer keeps the text readable. Clocks are digital,
-  stacked and analog (`AlarmClock`; the analog dial is the shared `shared/clock/AnalogClock`).
-  Controls are pills, slide-to-stop (`SlideToStop`) and a round
-  pulsing button (`AlarmControls`); with a QR code set, Stop becomes "Scan to dismiss" in all three
-  (`StopAction`). `AlarmScreenLayout` measures the logo and the controls first and scales the clock
-  to what is left (`planAlarmLayout`, pure and tested), so the buttons are never pushed off a short
-  screen. The alarm screen is always drawn in the dark scheme. The settings page shows the real
-  `AlarmScreen` scaled into a small frame, saves every choice at once, and "Preview full screen"
-  opens `AlarmActivity` with `PREVIEW_EXTRA_KEY`, which never binds `AlarmService`, never sets
-  the lock-screen flags and just closes on Stop/Snooze (`AlarmScreenSourceTest`).
+  fallback below; over an image a `scrim` layer keeps the text readable. The clock is the big
+  digital `AlarmClock`; `AlarmControls` draws the pills from a `StopAction` (null when walking stops
+  the alarm itself). (`shared/clock/AnalogClock` is no longer used by the alarm screen.)
+  `AlarmScreenLayout` measures the logo, an optional middle part (the step trail or a note) and the
+  controls first and scales the clock to what is left (`planAlarmLayout`, pure and tested), so the
+  buttons are never pushed off a short screen. The alarm screen is always drawn in the dark scheme.
+  The settings page shows the real `AlarmScreen` (with `AlarmLock.None`, so always a plain Stop)
+  scaled into a small frame, saves every choice at once, and "Preview full screen" opens
+  `AlarmActivity` with `PREVIEW_EXTRA_KEY`, which never binds `AlarmService`, never sets the
+  lock-screen flags, never takes a lock and just closes on Stop/Snooze (`AlarmScreenSourceTest`).
+- **Dismiss lock** (`core/lock/`, `ui/alarm/StepTrail*.kt`, `StepsPanel.kt`, `ui/home/DismissLockView.kt`,
+  `ui/home/components/sheets/MeasureStepsSheet.kt`): what a sleep alarm asks for before it stops, one
+  at a time: `LockMode` Off / QR code / Steps (`AppPreferences.lockMode`, key `lock_mode`; nothing
+  stored means an older install, where a saved QR code is the QR lock; the saved code is kept while
+  Steps is chosen). `AlarmLock.resolve` (pure, tested) turns mode + alarm type + code + goal +
+  `StepsAvailability` into `None` / `Qr(code)` / `Steps(goal)` / `StepsUnavailable(reason)`; nap alarms
+  are never locked, a QR lock without a code is no lock, and Steps that cannot be counted (permission
+  off, no sensor) fall back to a plain Stop with a note so the lock never traps the user. `AlarmLocks.current`
+  reads it for the service and the activity; a preview passes `AlarmLock.None`. Steps: goal 10..100
+  (default 30, `StepGoal`, about 0.7 m a step), needs the Physical activity permission
+  (`ACTIVITY_RECOGNITION`, Android 10+; the page asks when Steps is chosen and sends the user to the
+  app settings after two refusals) and a step sensor (`StepSensors`; the Steps choice is hidden without
+  one). Counting lives in `AlarmService` (so it goes on with the screen off): `StepCounter` registers a
+  step detector (counter as fallback), `StepTally` (pure) turns reports into steps, and
+  `AlarmService.progress` (`StepProgress`: steps, failed, goalReached) is what the screen reads. A new
+  ring resets it, so a snoozed alarm restarts the walk. Reaching the goal silences the alarm at once,
+  the screen shows "Good morning" for 1.2 s and stops the alarm; the service stops itself 3 s later if
+  the screen is not there. If the sensor cannot start, `progress.fail()` turns the screen into the
+  plain Stop. The screen is a trail of footprints (`StepTrail`, geometry pure in `StepTrailGeometry`):
+  one column that slides down one print per step, with a mask that fades it out around the count, which
+  is centred a little below the trail's middle (`COUNT_CENTRE` 0.62, tune it there) on clear ground, with a
+  faint tail of prints under it; it breathes while waiting for the first step, turns the tertiary colour
+  when done and
+  only moves when system animations are on. The Dismiss lock page (Settings row of the same name,
+  `HomeDestination.DISMISS_LOCK`) is a full page with the Off/QR/Steps row; QR shows `QRCodeManager`
+  (the old sheet's content), Steps shows the goal (stepper + slider), "Measure the steps" and the
+  permission row (a banner with Allow and greyed controls while it is missing). Measure opens a
+  sheet with the same trail: counting starts when it opens, the button waits for 10 steps and then
+  sets the goal to the exact count walked (capped at 100, no rounding).
 - **`AlarmActivity`**: A full-screen, edge-to-edge activity shown when an alarm triggers. It provides
-  the UI for dismissal (including QR scanning) and snoozing, and blocks system navigation until
-  handled. Its look comes from the user's `AlarmScreenStyle` (see "Alarm screen look").
+  the UI for dismissal (QR scanning or walking, see "Dismiss lock") and snoozing, and blocks system
+  navigation until handled. Its background comes from the user's `AlarmScreenStyle` (see "Alarm
+  screen look") and its lock from `AlarmLocks.current`.
 - **`NightClockView`**: A dedicated fullscreen bedside mode with immersive UI, adaptive scaling for
   various screen sizes, and gesture-based dimming controls.
 - **`SettingsView`**: A standalone, single-page screen for all app preferences and permissions,
   built from grouped sections (`SettingsSection` / `SettingsRow` in `shared/components/`). A
-  Reliability section holds the permission rows, an "Alarm screen" row opens the alarm look page
-  (`HomeDestination.ALARM_SCREEN`, Back returns to Settings), and an About row opens the About
+  Reliability section holds the permission rows, a "Dismiss lock" row opens the lock page
+  (`HomeDestination.DISMISS_LOCK`) and an "Alarm screen" row the background page
+  (`HomeDestination.ALARM_SCREEN`); Back returns to Settings from both. An About row opens the About
   sheet (version, links, licenses).
   Tiles sit on `surfaceContainer` (`surfaceContainerHigh` inside sheets) and secondary buttons use
   `secondaryContainer`; colours always come from `MaterialTheme.colorScheme`, never hard-coded
@@ -108,7 +140,7 @@ singletons for core logic.
   cutout, and a Google Pay style bottom sheet saying any QR code or barcode can be scanned (one plain line); the
   claim holds because the decoder has no format filter, guarded by `QrScanLaunchSourceTest`) around zxing's camera view and `CaptureManager`. `ScanFrame` (pure, tested) is the single
   source of the cutout: the overlay draws it and `ScannerBarcodeView` decodes exactly that square.
-  Both launch points (`AlarmScreen`, `QRCodeManagerSheet`) go through `rememberQrScanLauncher`,
+  Both launch points (`AlarmScreen`, `QRCodeManager`) go through `rememberQrScanLauncher`,
   which asks for the camera before the scanner opens (toast on denial, a dialog to app settings
   once Android stops asking).
 
@@ -145,6 +177,11 @@ singletons for core logic.
 - Follow the established theme in `ui/theme/`.
 - Use the shared components in `shared/components/` for consistency.
 - **Immersive Mode**: Full-screen views like the Night Clock utilize `WindowInsetsControllerCompat` to hide system bars and `FLAG_KEEP_SCREEN_ON` to prevent timeouts.
+- **Pickers** (`shared/components/Picker.kt`): the wheel's size is measured from its text up front
+  (`rememberTextMeasurer`) and given to every item; nothing is read back from layout (no `onSizeChanged`).
+  The home screen wraps the pickers in `AnimatedContent` with a `SizeTransform`, so any size change after
+  the first frame (a zero-high first frame, or a height a pixel off the measured one) shows as the picker
+  growing or jumping. `PickerSourceTest` guards this.
 - **Adaptive Scaling**: Use `BoxWithConstraints` and dynamic scale factors to ensure UI elements scale elegantly from small phones to large tablets. The alarm screen instead fits its clock to the space the logo and buttons leave (`AlarmScreenLayout`).
 - **Touch in previews**: A scaled, non-interactive preview must not consume pointer events (that
   made swatches untappable and blocked scrolling); an empty `pointerInput` overlay stops the
