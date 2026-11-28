@@ -26,6 +26,15 @@ class ThemeUsageSourceTest {
     }
 
     @Test
+    fun settingsRowText_hasEvenUntrimmedLineBoxes() {
+        // With the default trimming the subtitle's first line touched the title while its wrapped
+        // lines kept their leading; untrimmed equal line boxes keep the spacing even.
+        val source = File(root, "shared/components/SettingsRow.kt").readText()
+        assertTrue(source.contains("LineHeightStyle.Trim.None"))
+        assertTrue(source.contains("RowTitleStyle") && source.contains("RowSubtitleStyle"))
+    }
+
+    @Test
     fun tilesUseTheSurfaceContainerRoles_notAFadedSurfaceVariant() {
         val offenders = kotlinFiles("shared", "ui")
             .filter { it.readText().contains("surfaceVariant.copy(alpha = 0.5f)") }
