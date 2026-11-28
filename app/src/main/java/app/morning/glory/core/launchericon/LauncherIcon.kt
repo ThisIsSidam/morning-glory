@@ -13,7 +13,7 @@ import app.morning.glory.core.utils.AppPreferences
  * colours, are not entries: the system resolves them from the icon's resources.
  */
 enum class LauncherIconVariant(val className: String) {
-    /** The app's own colours: violet on white, light violet on deep violet at night. */
+    /** The app's own colours: its blue on white, light blue on deep blue at night. */
     Default("app.morning.glory.LauncherDefault"),
 
     /** Colours from the wallpaper (Android 12+). */

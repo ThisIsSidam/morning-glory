@@ -15,8 +15,8 @@ import androidx.compose.ui.platform.LocalContext
 import app.morning.glory.core.utils.AppPreferences
 
 /**
- * Material You colours on Android 12+ while the "Material You colours" setting is on; otherwise the
- * flower's blues (see `Color.kt`). The setting is read live, so switching it recolours the app at once.
+ * The wallpaper's colours on Android 12+ while the "Material You colours" setting is on; otherwise the
+ * app's own blue (see `Color.kt`). The setting is read live, so switching it recolours the app at once.
  */
 @Composable
 fun MorningGloryTheme(
@@ -32,8 +32,7 @@ fun MorningGloryTheme(
             remember(context, configuration, darkTheme) { systemColorScheme(context, darkTheme) }
         }
 
-        darkTheme -> FlowerDarkScheme
-        else -> FlowerLightScheme
+        else -> remember(darkTheme) { brandColorScheme(darkTheme) }
     }
 
     MaterialTheme(

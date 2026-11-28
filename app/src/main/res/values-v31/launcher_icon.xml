@@ -1,5 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <bool name="launcher_default_enabled">false</bool>
-    <bool name="launcher_material_enabled">true</bool>
-</resources>

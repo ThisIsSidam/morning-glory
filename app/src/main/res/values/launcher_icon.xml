@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  Which launcher entry (activity-alias) is enabled on a fresh install. From Android 12 the Material You icon
-  is the default, matching the Material colours setting's default, so nothing has to be switched at first
-  launch (which would make some launchers drop an icon the user just placed).
+  Which launcher entry (activity-alias) is enabled on a fresh install: the default one, matching the
+  Material colours setting's default (off), so nothing has to be switched at first launch (which would
+  make some launchers drop an icon the user just placed).
 -->
 <resources>
     <bool name="launcher_default_enabled">true</bool>

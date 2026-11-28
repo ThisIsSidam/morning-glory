@@ -311,11 +311,11 @@ object AppPreferences {
 
     /**
      * Whether the app (and its launcher icon) takes its colours from the wallpaper on Android 12+.
-     * On by default, as the app always did; below Android 12 it has no effect.
+     * Off by default (the app uses its own blue); below Android 12 it has no effect.
      */
     const val MATERIAL_YOU_KEY = "material_you"
     var materialYouEnabled: Boolean
-        get() = prefs.getBoolean(MATERIAL_YOU_KEY, true)
+        get() = prefs.getBoolean(MATERIAL_YOU_KEY, false)
         set(value) {
             prefs.edit { putBoolean(MATERIAL_YOU_KEY, value) }
         }

@@ -10,8 +10,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * The scheme used when Material You colours are not available (Android 8 to 11). It is the flower's
- * blue, generated as a full Material tonal scheme, and must stay readable.
+ * The app's own scheme, used unless Material You colours are on. It is generated from one blue and
+ * must stay readable.
  */
 class FallbackSchemeTest {
 
@@ -46,37 +46,35 @@ class FallbackSchemeTest {
 
     @Test
     fun darkSchemeIsReadable() {
-        for ((name, background, text) in pairs(FlowerDarkScheme)) {
+        for ((name, background, text) in pairs(brandColorScheme(darkTheme = true))) {
             assertTrue("dark $name contrast ${contrast(background, text)}", contrast(background, text) >= 4.5)
         }
     }
 
     @Test
     fun lightSchemeIsReadable() {
-        for ((name, background, text) in pairs(FlowerLightScheme)) {
+        for ((name, background, text) in pairs(brandColorScheme(darkTheme = false))) {
             assertTrue("light $name contrast ${contrast(background, text)}", contrast(background, text) >= 4.5)
         }
     }
 
     @Test
-    fun darkPrimaryIsTheFlowersLightBlue() {
-        val p = FlowerDarkScheme.primary
-        assertTrue("blue must dominate", p.blue > p.red && p.blue >= p.green)
-        assertEquals(0xFF94CDF6, p.toArgbLong())
-        assertEquals(0xFF004C6D, FlowerDarkScheme.primaryContainer.toArgbLong())
+    fun theSeedIsTheBlueTheUserChose() {
+        assertEquals(0xFF1E66F5, BrandBlue.toArgbLong())
     }
 
     @Test
-    fun lightPrimaryIsADeepBlue() {
-        val p = FlowerLightScheme.primary
-        assertTrue(p.blue > p.red && p.blue > p.green)
-        assertEquals(0xFF246488, p.toArgbLong())
+    fun theBluePrimaryStaysBlueInDarkAndLight() {
+        for (dark in listOf(true, false)) {
+            val p = brandColorScheme(dark).primary
+            assertTrue("dark=$dark primary must be blue", p.blue > p.red && p.blue > p.green)
+        }
     }
 
     @Test
     fun surfacesAreDarkInDarkAndLightInLight() {
-        assertTrue(luminance(FlowerDarkScheme.surface) < 0.02)
-        assertTrue(luminance(FlowerLightScheme.surface) > 0.9)
+        assertTrue(luminance(brandColorScheme(true).surface) < 0.02)
+        assertTrue(luminance(brandColorScheme(false).surface) > 0.9)
     }
 
     @Test
@@ -88,10 +86,10 @@ class FallbackSchemeTest {
     }
 
     @Test
-    fun themeFallsBackToTheFlowerSchemes() {
+    fun themeUsesTheBrandSchemeUnlessMaterialYouIsOn() {
         val theme = File("src/main/java/app/morning/glory/ui/theme/Theme.kt").readText()
-        assertTrue(theme.contains("FlowerDarkScheme"))
-        assertTrue(theme.contains("FlowerLightScheme"))
+        assertTrue(theme.contains("brandColorScheme(darkTheme)"))
+        assertFalse(theme.contains("Flower"))
     }
 
     private fun Color.toArgbLong(): Long {

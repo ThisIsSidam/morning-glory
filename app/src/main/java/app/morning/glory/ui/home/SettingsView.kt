@@ -241,8 +241,7 @@ fun SettingsView(onBack: () -> Unit, onOpenAlarmScreen: () -> Unit, onOpenDismis
                     row { position ->
                         SettingsSwitchRow(
                             title = "Material You colours",
-                            subtitle = "Colours from your wallpaper for the app and its icon. " +
-                                    "The icon changes once you leave the app.",
+                            subtitle = "Wallpaper colours for the app and its icon",
                             icon = Icons.Default.ColorLens,
                             position = position,
                             checked = materialYou,

@@ -31,10 +31,9 @@ singletons for core logic.
   see `animationsEnabled()`).
   `OnboardingPlan` (pure, JVM-tested) decides the pages from a `PermissionSnapshot`; if nothing is
   missing it is skipped. Completion is stored in `AppPreferences.onboardingCompleted`.
-- **Theme** (`ui/theme/`): Material You colour on Android 12+, while Settings → Appearance → "Material You colours" is on. The scheme is generated (`SystemColorScheme.kt`, `materialkolor`, tonal spot, 2021 spec) from the wallpaper's accent `system_accent1_500`, not taken from Compose's `dynamicLightColorScheme`: that copies the system's neutral palette, which some phones (vivo) ship untinted, leaving plain grey/white. Generated, the background is near-white/black with a hint of the accent and cards are a shade away (same approach as Metrolist, which also uses the 2025 spec: darker surfaces, needs `materialkolor` 3+ and Kotlin 2.2, not done). Falls back to Compose's scheme if any text pair drops under 3:1. Older phones, or dynamic
-  colour off, get the fallback scheme in `Color.kt` (`FlowerDarkScheme` / `FlowerLightScheme`), a
-  sky-blue tonal scheme generated with Material's own `SchemeTonalSpot` from the flower's colour.
-  These are the only colour literals allowed in the app; `FallbackSchemeTest` checks the WCAG
+- **Theme** (`ui/theme/`): the app's own blue by default; Material You colour on Android 12+ only while Settings → Appearance → "Material You colours" is on (off by default). The scheme is generated (`SystemColorScheme.kt`, `materialkolor`, tonal spot, 2021 spec) from the wallpaper's accent `system_accent1_500`, not taken from Compose's `dynamicLightColorScheme`: that copies the system's neutral palette, which some phones (vivo) ship untinted, leaving plain grey/white. Generated, the background is near-white/black with a hint of the accent and cards are a shade away (same approach as Metrolist, which also uses the 2025 spec: darker surfaces, needs `materialkolor` 3+ and Kotlin 2.2, not done). Falls back to Compose's scheme if any text pair drops under 3:1. Everything else (default, older phones, switch off)
+  gets `brandColorScheme` in `Color.kt`: `materialkolor` tonal spot from the seed `BrandBlue` 0xFF1E66F5, picked by
+  the user from a trial of eight colours. The seed is the only colour literal allowed in the app; `FallbackSchemeTest` checks the WCAG
   contrast of the text pairs and `ThemeUsageSourceTest` that nothing else declares a colour.
 - **The logo** (`shared/logo/`): the app icon is the released six-wedge logo with the flower's inner ring showing
   faintly inside the wedges (its "heart"), clipped so it never shows in the gaps. The wedge outline is
@@ -45,14 +44,15 @@ singletons for core logic.
   legacy tiles are rendered by `docs/handoff/tools/render_icons.py`; the status-bar icon is the one-colour wedges.
 - **The launcher icon follows the system** (`core/launchericon/`, `res/values*/ic_launcher_colors.xml`): the adaptive
   icon is vector layers written by `docs/handoff/tools/gen_icon_vectors.py` (foreground, Material foreground,
-  monochrome for the system's themed icons) whose colours are resources, so the system picks them: `values` brand
-  violet on white, `values-night` light violet on deep violet, `values-v31` / `values-night-v31` the wallpaper's
+  monochrome for the system's themed icons) whose colours are resources, so the system picks them: `values` the app's
+  blue (its light primary `#4A5C92`) on white, `values-night` its dark primary `#B3C5FF` on the theme's deep blue
+  `#1A2E60`; `values-v31` / `values-night-v31` the wallpaper's
   `system_accent1_*`. Light/dark and wallpaper changes need no app code. The only switching is between two
   `<activity-alias>` launcher entries (`.LauncherDefault`, `.LauncherMaterial`; `MainActivity` is not a launcher
-  entry itself): Settings → Appearance → "Material You colours" (`AppPreferences.materialYouEnabled`, default on,
+  entry itself): Settings → Appearance → "Material You colours" (`AppPreferences.materialYouEnabled`, default off,
   Android 12+ only) also drives `MorningGloryTheme`, and `LauncherIconSwitcher.sync` flips the entry in
-  `MainActivity.onStop` (enable new first, then disable old, `DONT_KILL_APP`). `values-v31/launcher_icon.xml`
-  makes the Material entry the fresh-install default on Android 12+ so nothing is switched at first launch.
+  `MainActivity.onStop` (enable new first, then disable old, `DONT_KILL_APP`). The default entry is the
+  fresh-install one on every version, so nothing is switched at first launch.
   Whether a launcher repaints the icon on a dark-mode or wallpaper change is the launcher's call, not the app's.
 - **Alarm screen look** (`core/alarmscreen/`, `ui/alarm/`, `ui/home/AlarmScreenSettingsView.kt`):
   Settings → Alarm screen lets the user choose the background only; the clock (big digital) and the
