@@ -70,6 +70,34 @@ object AppPreferences {
             prefs.edit { putString(LOCK_MODE_KEY, value.key) }
         }
 
+    /**
+     * How many times the pending alarm of each type has been snoozed. The alarm's own intent carries
+     * it too, but registering the alarm again (the app opening, a reboot) must not reset it.
+     */
+    fun snoozeCount(typeName: String): Int = prefs.getInt("snooze_count_$typeName", 0)
+    fun setSnoozeCount(typeName: String, count: Int) {
+        prefs.edit { putInt("snooze_count_$typeName", count) }
+    }
+
+    /**
+     * The alarm volume to put back after a quiet alarm was turned up for its ring (-1: nothing to
+     * put back), and the volume it was turned up to. Saved so that a ring the system killed
+     * still gets its volume back the next time the app runs.
+     */
+    const val ALARM_VOLUME_TO_RESTORE_KEY = "alarm_volume_to_restore"
+    var alarmVolumeToRestore: Int
+        get() = prefs.getInt(ALARM_VOLUME_TO_RESTORE_KEY, -1)
+        set(value) {
+            prefs.edit { putInt(ALARM_VOLUME_TO_RESTORE_KEY, value) }
+        }
+
+    const val ALARM_VOLUME_BOOSTED_TO_KEY = "alarm_volume_boosted_to"
+    var alarmVolumeBoostedTo: Int
+        get() = prefs.getInt(ALARM_VOLUME_BOOSTED_TO_KEY, -1)
+        set(value) {
+            prefs.edit { putInt(ALARM_VOLUME_BOOSTED_TO_KEY, value) }
+        }
+
     /** How many steps the Steps lock asks for, always within [StepGoal.MIN]..[StepGoal.MAX]. */
     const val STEP_GOAL_KEY = "step_goal"
     var stepGoal: Int

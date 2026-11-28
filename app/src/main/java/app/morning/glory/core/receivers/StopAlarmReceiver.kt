@@ -3,8 +3,8 @@ package app.morning.glory.core.receivers
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
-import app.morning.glory.core.extensions.applyLocalTime
 import app.morning.glory.core.notifications.AppNotificationManager
+import app.morning.glory.core.utils.AlarmSchedule
 import app.morning.glory.core.utils.AlarmType
 import app.morning.glory.core.utils.AppAlarmManager
 import app.morning.glory.core.utils.AppPreferences
@@ -26,10 +26,11 @@ class StopAlarmReceiver : BroadcastReceiver() {
                 val dailyAlarm : LocalTime? = AppPreferences.dailyAlarm
                 if (dailyAlarm == null) { // Cancel once-off alarm
                     AppAlarmManager.cancelAlarm(context, AlarmType.SLEEP)
-                } else { // Reschedule daily alarm
-                    val scheduleTime = Calendar.getInstance().applyLocalTime(dailyAlarm)
-                    scheduleTime.add(Calendar.HOUR_OF_DAY, 24)
-                    AppAlarmManager.scheduleAlarm(context, scheduleTime, AlarmType.SLEEP)
+                } else { // Skip today's occurrence: the daily alarm goes on from the one after it
+                    val upcoming = AppPreferences.sleepAlarmTime ?: Calendar.getInstance()
+                    AppAlarmManager.scheduleAlarm(
+                        context, AlarmSchedule.nextDaily(upcoming, dailyAlarm), AlarmType.SLEEP
+                    )
                 }
             }
             AlarmType.NAP -> AppAlarmManager.cancelAlarm(context, AlarmType.NAP)

@@ -15,7 +15,7 @@ class AlarmServiceStepsSourceTest {
     fun aNewAlarmStartsANewWalkBeforeTheScreenOpens() {
         val start = service.indexOf("progress.reset()")
         assertTrue(start > 0)
-        assertTrue("reset before the notification opens the screen", start < service.indexOf("startForeground(111"))
+        assertTrue("reset before the notification opens the screen", start < service.indexOf("startForeground(NOTIFICATION_ID"))
     }
 
     @Test

@@ -1,5 +1,6 @@
 package app.morning.glory.ui.alarm
 
+import app.morning.glory.core.alarmlog.AlarmLog
 import android.app.KeyguardManager
 import android.content.ComponentName
 import android.content.Intent
@@ -12,9 +13,14 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
 import androidx.activity.enableEdgeToEdge
 import app.morning.glory.core.lock.AlarmLock
 import app.morning.glory.core.lock.AlarmLocks
+import app.morning.glory.core.service.AlarmRinger
 import app.morning.glory.core.service.AlarmService
 import app.morning.glory.core.utils.AlarmType
 import app.morning.glory.core.utils.AppAlarmManager
@@ -82,6 +88,12 @@ class AlarmActivity : ComponentActivity() {
             0
         )
 
+        if (!isPreview) {
+            AlarmLog.add(this, "AlarmActivity", "alarm screen opened ($alarmType)" + if (intent.getBooleanExtra(AlarmRinger.START_SERVICE_EXTRA_KEY, false)) " from the backup notification" else "")
+            startServiceIfOpenedFromBackup(alarmType, snoozeCount)
+            closeWhenTheAlarmIsStoppedElsewhere()
+        }
+
         val style = AppPreferences.alarmScreenStyle
         // A preview from Settings only shows the look, so it never asks for a scan or for steps.
         val lock = if (isPreview) AlarmLock.None else AlarmLocks.current(this, alarmType)
@@ -93,7 +105,7 @@ class AlarmActivity : ComponentActivity() {
                     lock = lock,
                     onDismiss = {
                         if (!isPreview && isBound) {
-                            alarmService.stopSelf()
+                            alarmService.dismissAlarm()
                         }
                         finish()
                     },
@@ -105,6 +117,29 @@ class AlarmActivity : ComponentActivity() {
                         finish()
                     }
                 )
+            }
+        }
+    }
+
+    /**
+     * The backup alarm notification opens this screen when the alarm service could not start. This
+     * screen is visible, so it may start the service, and the alarm then rings normally.
+     */
+    private fun startServiceIfOpenedFromBackup(alarmType: AlarmType, snoozeCount: Int) {
+        if (!intent.getBooleanExtra(AlarmRinger.START_SERVICE_EXTRA_KEY, false)) return
+        if (AlarmService.isRunning) return
+        AlarmRinger.startService(this, alarmType, snoozeCount)
+    }
+
+    /** The notification's Stop and Snooze end the alarm without this screen; it should go too. */
+    private fun closeWhenTheAlarmIsStoppedElsewhere() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.CREATED) {
+                var wasRinging = AlarmService.ringing.value
+                AlarmService.ringing.collect { ringing ->
+                    if (wasRinging && !ringing) finish()
+                    if (ringing) wasRinging = true
+                }
             }
         }
     }

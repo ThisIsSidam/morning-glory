@@ -1,5 +1,6 @@
 package app.morning.glory
 
+import app.morning.glory.core.audio.AlarmVolume
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -49,6 +50,12 @@ class MainActivity : ComponentActivity() {
         }
 
         NotificationChannelType.createAllChannels(this)
+
+        // Opening the app is a free chance to repair the alarm: it is registered with the system
+        // again, and a daily alarm that lost its next day gets one.
+        AppAlarmManager.restoreAlarms(this, ringIfJustMissed = false)
+        // A ring the system killed never put the alarm volume back.
+        if (!AlarmService.isRunning) AlarmVolume.restore(this)
 
         onboardingSteps = resolveOnboardingSteps(savedInstanceState)
 

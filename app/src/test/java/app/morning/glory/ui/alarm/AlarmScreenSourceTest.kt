@@ -86,7 +86,7 @@ class AlarmScreenSourceTest {
             activity.contains("if (!isPreview) turnScreenOnAndShowWhenLocked()")
         )
         val guardedCalls = Regex("""if \(!isPreview && isBound\) \{\s*alarmService\.""").findAll(activity).count()
-        val allCalls = Regex("""alarmService\.(stopSelf|snoozeAndDismissAlarm)""").findAll(activity).count()
+        val allCalls = Regex("""alarmService\.(dismissAlarm|snoozeAndDismissAlarm)""").findAll(activity).count()
         assertEquals("every stop/snooze call must be guarded", allCalls, guardedCalls)
         assertEquals(2, allCalls)
     }
