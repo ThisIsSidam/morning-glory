@@ -5,7 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Morning Glory – get out of bed</title>
   <meta name="description" content="A minimal Android alarm for people who struggle to wake up. Scan a QR code or walk some steps to turn it off. Free and open source.">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#121318">
+  <meta name="color-scheme" content="dark">
   <link rel="canonical" href="https://thisissidam.github.io/morning-glory/">
 
   <meta property="og:type" content="website">
@@ -15,7 +16,9 @@
   <meta property="og:image" content="https://thisissidam.github.io/morning-glory/assets/icon-512.png">
   <meta name="twitter:card" content="summary">
 
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
   <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="preload" href="fonts/josefin_sans_semibold.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="style.css">
@@ -32,58 +35,67 @@
   </header>
 
   <main id="main">
-    <section class="hero" id="top">
-      <div>
-        <h1>Get out<br>of bed.</h1>
-        <p class="sub">A minimal alarm for Android.</p>
-        <div class="row">
-          <button type="button" class="btn" data-play>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>Google Play
-          </button>
-          <a class="btn alt" href="https://github.com/thisissidam/morning-glory/releases/latest" rel="noopener">Download APK</a>
+    <!-- The hero is the first step of the scroll story: the same pinned stage, the same phone. -->
+    <section class="journey" id="journey" aria-label="Morning Glory, and how it works">
+      <div class="pin" id="top">
+        <div class="words">
+          <div class="w lead on">
+            <h1>Get out <br>of bed.</h1>
+            <p class="sub">A minimal alarm for Android. Scan a code or walk a few steps to switch it off.</p>
+            <div class="row">
+              <button type="button" class="play" data-play aria-label="Get it on Google Play"><img src="assets/google-play-badge.png" width="646" height="250" alt="Get it on Google Play"></button>
+              <a class="btn alt" href="https://github.com/thisissidam/morning-glory/releases/latest" rel="noopener">Download APK</a>
+            </div>
+            <p class="fine">Free · Open source · Android 8+</p>
+          </div>
+          <div class="w">
+            <h2>It rings.</h2>
+            <p class="sub">A calm screen in your colours. With a lock on, Stop waits until you’re up.</p>
+          </div>
+          <div class="w">
+            <h2>Scan a code.</h2>
+            <p class="sub">Print the QR code from this page and stick it far from bed. Scan it to stop.</p>
+          </div>
+          <div class="w">
+            <h2>Or walk.</h2>
+            <p class="sub">Pick how many steps. The alarm stops once you’ve walked them.</p>
+          </div>
+          <div class="w">
+            <h2>Pick your lock.</h2>
+            <p class="sub">Off, QR code or steps. Change it any time in Settings.</p>
+          </div>
         </div>
-        <p class="fine">Free · Open source · Android 8+</p>
-      </div>
-      <div class="stagebox" aria-hidden="true">
-        <div class="bg" data-flower='{"wedge":"#c8e6ff","wedgeAlpha":0.8,"heart":"#246488","scrollTurn":0.05}'></div>
-        <div data-phone="sleep"></div>
-      </div>
-    </section>
-
-    <section class="journey" id="journey" aria-label="How it works">
-      <div class="pin">
-        <ol class="words">
-          <li class="w on"><small>1</small><h2>Set it.</h2><p>Two alarms. That’s all.</p></li>
-          <li class="w"><small>2</small><h2>It rings.</h2><p>Your colours.</p></li>
-          <li class="w"><small>3</small><h2>Scan a code.</h2><p>Stuck far from bed.</p></li>
-          <li class="w"><small>3</small><h2>Or walk.</h2><p>Pick how many steps.</p></li>
-          <li class="w"><small>4</small><h2>You’re up.</h2></li>
-        </ol>
         <div class="phonewrap" aria-hidden="true">
           <div class="bg" id="jbg"></div>
-          <div class="ph"><div class="ph-screen" id="jscreen"></div></div>
+          <div class="ph"><div class="ph-screen" id="jscreen">
+            <img class="layer on" src="assets/screens/sleep.webp" width="640" height="1327" alt="">
+            <img class="layer" src="assets/screens/ring.webp" width="640" height="1327" alt="">
+            <img class="layer" src="assets/screens/scan.webp" width="640" height="1327" alt="">
+            <img class="layer" src="assets/screens/walk.webp" width="640" height="1327" alt="">
+            <img class="layer" src="assets/screens/lock.webp" width="640" height="1327" alt="">
+          </div></div>
         </div>
         <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+        <a class="cue" href="#get" aria-label="Skip to the download section"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       </div>
     </section>
 
     <section class="get" id="get" aria-labelledby="get-h">
       <div class="in">
-        <div>
+        <div class="getcopy">
           <h2 id="get-h">Get it.</h2>
+          <p class="sub">Free and open source. Google Play is coming soon; the APK is ready now.</p>
           <div class="row" style="margin-top:28px">
-            <button type="button" class="btn" data-play>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor"/></svg>Google Play
-            </button>
-            <a class="btn alt" style="background:#fff" href="https://github.com/thisissidam/morning-glory/releases/latest" rel="noopener">Download APK</a>
+            <button type="button" class="play" data-play aria-label="Get it on Google Play"><img src="assets/google-play-badge.png" width="646" height="250" alt="Get it on Google Play"></button>
+            <a class="btn alt" href="https://github.com/thisissidam/morning-glory/releases/latest" rel="noopener">Download APK</a>
           </div>
+          <p class="fine">Android 8+ · GPL-3.0</p>
         </div>
 
         <div class="qrcard">
           <canvas id="qr-canvas" width="264" height="264" role="img" aria-label="QR code that opens the Morning Glory home page"></canvas>
           <noscript><p class="noscript">The QR code needs JavaScript.</p></noscript>
           <p>Print it. Stick it far from bed.</p>
-          <p class="fine" style="margin:-6px 0 0;font-size:.85rem">In the app: Settings → Dismiss lock → QR code.</p>
           <div class="row" style="justify-content:center">
             <button type="button" class="btn alt" id="qr-png" aria-label="Download the QR code as a PNG">PNG</button>
             <button type="button" class="btn alt" id="qr-svg" aria-label="Download the QR code as an SVG">SVG</button>
@@ -100,7 +112,7 @@
       <a href="https://github.com/thisissidam/morning-glory/issues" rel="noopener">Report an issue</a>
       <a href="https://github.com/thisissidam/morning-glory/blob/main/LICENSE" rel="noopener">GPL-3.0</a>
     </nav>
-    <p class="legal">Set in Josefin Sans, SIL Open Font License 1.1. “QR Code” is a registered trademark of DENSO WAVE INCORPORATED.</p>
+    <p class="legal">Set in Josefin Sans, SIL Open Font License 1.1.</p>
   </footer>
 
   <div id="toast" role="status" aria-live="polite"></div>
