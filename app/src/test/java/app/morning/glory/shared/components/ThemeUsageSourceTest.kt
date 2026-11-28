@@ -79,6 +79,17 @@ class ThemeUsageSourceTest {
     }
 
     @Test
+    fun errorColoursComeFromTheThemeAndAreUsedInTheirPairs() {
+        // On an errorContainer surface the content is onErrorContainer, never the plain error colour (and
+        // plain error is for text or icons on the normal surface, with onError on top of it).
+        val plainError = Regex("""(colorScheme|colors)\.error\b(?!Container)""")
+        val offenders = kotlinFiles("ui", "shared")
+            .filter { it.readText().contains("errorContainer") }
+            .filter { plainError.containsMatchIn(it.readText()) }.map { it.name }
+        assertEquals("use onErrorContainer on an errorContainer surface", emptyList<String>(), offenders)
+    }
+
+    @Test
     fun scannerKotlinDeclaresNoColours() {
         val hardcoded = Regex("""Color\(\s*0x|Color\.(White|Black|Red|Green|Blue|Gray|Yellow|Cyan|Magenta)\b|colorResource|R\.color\.|@color/""")
         val offenders = kotlinFiles("ui/qr_scanner")
