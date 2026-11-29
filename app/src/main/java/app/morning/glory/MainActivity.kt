@@ -5,10 +5,12 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import app.morning.glory.core.extensions.permissionSnapshot
 import app.morning.glory.core.launchericon.LauncherIconSwitcher
 import app.morning.glory.core.notifications.NotificationChannelType
@@ -20,6 +22,7 @@ import app.morning.glory.core.utils.AppPreferences
 import app.morning.glory.ui.alarm.AlarmActivity
 import app.morning.glory.ui.home.HomeScreen
 import app.morning.glory.ui.onboarding.OnboardingScreen
+import app.morning.glory.ui.splash.MorningGlorySplash
 import app.morning.glory.ui.theme.MorningGloryTheme
 
 class MainActivity : ComponentActivity() {
@@ -27,6 +30,11 @@ class MainActivity : ComponentActivity() {
     private var onboardingSteps: List<OnboardingStep> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // The system's splash window is just the app's background. When the app has drawn it fades away,
+        // uncovering the animated splash (MorningGlorySplash) that starts on the same background.
+        installSplashScreen().setOnExitAnimationListener { splash ->
+            splash.view.animate().alpha(0f).setDuration(SYSTEM_SPLASH_FADE_MILLIS).withEndAction { splash.remove() }.start()
+        }
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
@@ -55,17 +63,22 @@ class MainActivity : ComponentActivity() {
         setContent {
             MorningGloryTheme {
                 var showOnboarding by rememberSaveable { mutableStateOf(onboardingSteps.isNotEmpty()) }
+                // Saved, so a rotation or a restore after the app was killed does not play it again.
+                var showSplash by rememberSaveable { mutableStateOf(true) }
 
-                if (showOnboarding) {
-                    OnboardingScreen(
-                        steps = onboardingSteps,
-                        onFinish = {
-                            AppPreferences.onboardingCompleted = true
-                            showOnboarding = false
-                        }
-                    )
-                } else {
-                    HomeScreen()
+                Box {
+                    if (showOnboarding) {
+                        OnboardingScreen(
+                            steps = onboardingSteps,
+                            onFinish = {
+                                AppPreferences.onboardingCompleted = true
+                                showOnboarding = false
+                            }
+                        )
+                    } else {
+                        HomeScreen()
+                    }
+                    if (showSplash) MorningGlorySplash(onFinished = { showSplash = false })
                 }
             }
         }
@@ -108,5 +121,6 @@ class MainActivity : ComponentActivity() {
 
     private companion object {
         const val STATE_ONBOARDING_STEPS = "onboarding_steps"
+        const val SYSTEM_SPLASH_FADE_MILLIS = 150L
     }
 }

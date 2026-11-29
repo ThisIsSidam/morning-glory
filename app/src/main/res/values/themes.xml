@@ -2,6 +2,13 @@
 <resources>
     <style name="Theme.MorningGlory" parent="android:Theme.Material.Light.NoActionBar" />
     
+    <!-- MainActivity's theme while it starts; it becomes Theme.MorningGlory as soon as the app draws. -->
+    <style name="Theme.MorningGlory.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_icon_empty</item>
+        <item name="postSplashScreenTheme">@style/Theme.MorningGlory</item>
+    </style>
+
     <style name="Theme.MorningGlory.FullScreen" parent="Theme.MorningGlory">
         <item name="android:windowFullscreen">true</item>
         <item name="android:windowActionBar">false</item>

@@ -51,7 +51,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:theme="@style/Theme.MorningGlory" />
+            android:theme="@style/Theme.MorningGlory.Starting" />
 
         <!--
           The launcher icon is one of these two entries, exactly one enabled at a time; the app switches

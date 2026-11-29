@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  The system's splash window, which shows for the first moment of a cold start. It is only the app's plain
+  background (no icon): the animated splash is drawn by the app itself right after (ui/splash), starting from
+  that same empty background. The colour is the flower scheme's `surface` (ui/theme/Color.kt); with Material
+  colours on the app's own surface can differ a little, so MainActivity fades this window out instead of cutting it.
+-->
+<resources>
+    <color name="splash_background">#F6FAFE</color>
+</resources>
