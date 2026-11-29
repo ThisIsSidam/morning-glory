@@ -1,12 +1,24 @@
 package app.morning.glory.ui.alarm
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -18,22 +30,16 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.morning.glory.core.lock.StepsAvailability
-
-/** The line under the trail, by what the walk has reached. */
-fun stepsHint(steps: Int, done: Boolean): String = when {
-    done -> ""
-    steps <= 0 -> "Get up and walk to stop the alarm"
-    else -> "Keep walking"
-}
 
 /** Why the alarm falls back to a plain Stop button. */
 fun stepsUnavailableNote(reason: StepsAvailability): String = when (reason) {
@@ -43,9 +49,29 @@ fun stepsUnavailableNote(reason: StepsAvailability): String = when (reason) {
     else -> "Steps can't be counted on this phone right now, so Stop works as normal."
 }
 
+private const val LINE_IN_MILLIS = 320
+private const val LINE_OUT_MILLIS = 180
+
 /**
- * The middle of the Steps alarm screen: the footprint trail with the count in the gap at its
- * middle, and one line under it. When the goal is reached the count gives way to "Good morning".
+ * How a line of text gives way to the next: the new one rises into place while the old one lifts away.
+ * With system animations off the text is simply swapped.
+ */
+fun lineTransition(animate: Boolean): ContentTransform {
+    if (!animate) return EnterTransition.None togetherWith ExitTransition.None
+    val enter = slideInVertically(tween(LINE_IN_MILLIS, easing = FastOutSlowInEasing)) { it / 2 } +
+            fadeIn(tween(LINE_IN_MILLIS, delayMillis = LINE_OUT_MILLIS / 2))
+    val exit = slideOutVertically(tween(LINE_OUT_MILLIS)) { -it / 2 } + fadeOut(tween(LINE_OUT_MILLIS))
+    return ContentTransform(
+        targetContentEnter = enter,
+        initialContentExit = exit,
+        sizeTransform = SizeTransform(clip = false)
+    )
+}
+
+/**
+ * The middle of the Steps alarm screen: the route to the flower, and under it one line that changes as
+ * the walk goes on (see [StepsMessages.alarm]), rising in as it changes. Neither shows the steps walked;
+ * the goal is on the route. When the goal is reached the line becomes "Good morning".
  */
 @Composable
 fun StepsPanel(
@@ -56,43 +82,34 @@ fun StepsPanel(
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
-    val state = TrailState.of(steps, done)
-    val summary = if (done) "Goal reached" else "$steps of $goal steps"
+    val message = StepsMessages.alarm(steps, goal, done)
 
     Column(
-        modifier = modifier.semantics(mergeDescendants = true) { contentDescription = summary },
+        modifier = modifier.semantics(mergeDescendants = true) {
+            contentDescription = message
+            liveRegion = LiveRegionMode.Polite
+        },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        StepTrailWithCount(
-            steps = steps,
-            state = state,
-            color = if (done) colors.tertiary else colors.onSurface,
-            animate = animate
-        ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                if (done) {
-                    Text(
-                        text = "Good morning",
-                        fontSize = 28.sp,
-                        fontWeight = FontWeight.Medium,
-                        color = colors.onSurface
-                    )
-                    Text(text = "Stopping the alarm", fontSize = 14.sp, color = colors.onSurface)
-                } else {
-                    Text(text = "$steps", fontSize = 56.sp, fontWeight = FontWeight.Light, color = colors.onSurface)
-                    Text(text = "of $goal steps", fontSize = 14.sp, color = colors.onSurface.copy(alpha = 0.88f))
-                }
-            }
+        StepsRoute(steps = steps, goal = goal, done = done, animate = animate, modifier = Modifier.padding(horizontal = 8.dp))
+        Spacer(modifier = Modifier.size(8.dp))
+        AnimatedContent(
+            targetState = message,
+            transitionSpec = { lineTransition(animate) },
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 40.dp),
+            label = "steps message"
+        ) { line ->
+            Text(
+                text = line,
+                fontSize = if (line == StepsMessages.DONE) 28.sp else 16.sp,
+                fontWeight = if (line == StepsMessages.DONE) FontWeight.Medium else FontWeight.Normal,
+                textAlign = TextAlign.Center,
+                color = colors.onSurface
+            )
         }
-        Spacer(modifier = Modifier.height(12.dp))
-        // Always there, so the panel keeps its height when the line goes away.
-        Text(
-            text = stepsHint(steps, done).ifEmpty { " " },
-            fontSize = 16.sp,
-            textAlign = TextAlign.Center,
-            color = colors.onSurface,
-            modifier = Modifier.alpha(if (done) 0f else 1f)
-        )
     }
 }
 

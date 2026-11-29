@@ -47,8 +47,9 @@ import kotlinx.coroutines.delay
  * What stops the alarm comes from [lock]:
  * - none: a "Stop" button;
  * - a QR code: "Scan to dismiss", and only a matching code stops the alarm;
- * - steps: no button at all, the alarm stops by itself once the steps are walked, with a trail of
- *   footprints and the count in the middle of the screen. If the steps cannot be counted (see
+ * - steps: no button at all, the alarm stops by itself once the steps are walked, with a route to the
+ *   blooming logo in the middle of the screen and a line that changes as the walk goes on, never the
+ *   count. If the steps cannot be counted (see
  *   [AlarmLock.StepsUnavailable], or [progress] reporting a failure) it falls back to "Stop" and a note.
  *
  * [imageStamp] only needs to change when the saved custom image was replaced.
@@ -100,6 +101,7 @@ fun AlarmScreen(
 
     Box(modifier = Modifier.fillMaxSize()) {
         AlarmBackdrop(style = style, imageStamp = imageStamp, animate = animate)
+        if (animate && effectiveLock is AlarmLock.Steps) AlarmMotes()
 
         AlarmScreenLayout(
             modifier = Modifier
