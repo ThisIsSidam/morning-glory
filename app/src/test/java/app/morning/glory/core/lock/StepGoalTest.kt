@@ -8,11 +8,26 @@ import org.junit.Test
 class StepGoalTest {
 
     @Test
-    fun theLimitsAreTenToOneHundredWithThirtyAsTheDefault() {
+    fun theGoalStartsAtTenAndDefaultsToFifty() {
         assertEquals(10, StepGoal.MIN)
-        assertEquals(200, StepGoal.MAX)
         assertEquals(50, StepGoal.DEFAULT)
         assertTrue(StepGoal.DEFAULT in StepGoal.MIN..StepGoal.MAX)
+    }
+
+    @Test
+    fun theButtonsMoveByFiveWithinTheLimits() {
+        assertEquals(55, StepGoal.nudge(50, 1))
+        assertEquals(45, StepGoal.nudge(50, -1))
+        assertEquals(10, StepGoal.nudge(12, -1))
+        assertEquals(StepGoal.MAX, StepGoal.nudge(StepGoal.MAX - 2, 1))
+        // A goal a long walk set above the presets still moves from where it is.
+        assertEquals(425, StepGoal.nudge(420, 1))
+    }
+
+    @Test
+    fun everyPresetIsAValidGoalAndTheDefaultIsOne() {
+        assertTrue(StepGoal.PRESETS.all { it in StepGoal.MIN..StepGoal.MAX })
+        assertTrue(StepGoal.DEFAULT in StepGoal.PRESETS)
     }
 
     @Test
@@ -20,7 +35,8 @@ class StepGoalTest {
         assertEquals(10, StepGoal.coerce(-3))
         assertEquals(10, StepGoal.coerce(0))
         assertEquals(37, StepGoal.coerce(37))
-        assertEquals(200, StepGoal.coerce(201))
+        assertEquals(201, StepGoal.coerce(201))
+        assertEquals(StepGoal.MAX, StepGoal.coerce(Int.MAX_VALUE))
     }
 
     @Test
@@ -32,8 +48,9 @@ class StepGoalTest {
     }
 
     @Test
-    fun aMeasuredWalkIsCappedAtTheMaximum() {
-        assertEquals(200, StepGoal.fromMeasured(250))
+    fun aLongMeasuredWalkIsUsedAsWalkedNotCappedAtTheSlider() {
+        assertEquals(250, StepGoal.fromMeasured(250))
+        assertEquals(420, StepGoal.fromMeasured(420))
         assertEquals(10, StepGoal.fromMeasured(10))
     }
 
@@ -57,6 +74,7 @@ class StepGoalTest {
     @Test
     fun theSummaryNamesTheGoalOnlyWhenItDiffersFromTheWalk() {
         assertEquals("You walked 37 steps.", StepGoal.measuredSummary(37))
-        assertEquals("You walked 250 steps. Set to 200.", StepGoal.measuredSummary(250))
+        assertEquals("You walked 420 steps.", StepGoal.measuredSummary(420))
+        assertEquals("You walked 20000 steps. Set to 10000.", StepGoal.measuredSummary(20_000))
     }
 }

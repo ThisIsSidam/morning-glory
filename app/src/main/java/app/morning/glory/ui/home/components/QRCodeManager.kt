@@ -19,13 +19,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.morning.glory.core.utils.AppPreferences
 import app.morning.glory.ui.qr_scanner.rememberQrScanLauncher
 
 /**
- * The saved alarm QR code: what it is for, a button to scan a new one and, when one is saved, a button
+ * The saved alarm QR code: a button to scan a new one and, when one is saved, a button
  * to delete it. Shown on the Dismiss lock page while the QR code lock is chosen.
  */
 @Composable
@@ -46,34 +45,15 @@ fun QRCodeManager() {
     }
 
     Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .fillMaxWidth()
             .animateContentSize()
-            .padding(vertical = 16.dp)
     ) {
-        Text(
-            text = "Saved QR Codes",
-            style = MaterialTheme.typography.headlineSmall,
-            modifier = Modifier.padding(bottom = 12.dp)
-        )
-
-        Text(
-            "The alarm QR code makes dismissing the alarm harder. Place it somewhere that forces you to get out of bed to scan it.",
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 16.dp)
-        )
-
-        Spacer(modifier = Modifier.height(16.dp))
-
         AddNewQRCode()
 
-        Spacer(modifier = Modifier.height(16.dp))
-
         if (alarmCode != null) {
+            Spacer(modifier = Modifier.height(12.dp))
             DeleteExistingCodeButton(alarmCode!!)
-            Spacer(modifier = Modifier.height(16.dp))
         }
     }
 }

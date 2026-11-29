@@ -1,6 +1,7 @@
 package app.morning.glory.core.lock
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LockModeTest {
@@ -29,6 +30,15 @@ class LockModeTest {
     fun everyKeyRoundTripsAndIsUnique() {
         for (mode in LockMode.entries) assertEquals(mode, LockMode.resolve(mode.key, hasQrCode = false))
         assertEquals(LockMode.entries.size, LockMode.entries.map { it.key }.toSet().size)
+    }
+
+    @Test
+    fun everyModeHasAShortHeadlineAndDescription() {
+        for (mode in LockMode.entries) {
+            assertTrue("${mode.name} headline", mode.headline.length in 1..20)
+            assertTrue("${mode.name} description", mode.description.length in 1..70)
+        }
+        assertEquals(LockMode.entries.size, LockMode.entries.map { it.headline }.toSet().size)
     }
 
     @Test

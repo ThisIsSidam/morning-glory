@@ -34,6 +34,15 @@ class DismissLockViewSourceTest {
     }
 
     @Test
+    fun theLockIsPickedFromThreeTilesAndTheStepsAreSetWithButtonsAndPresets() {
+        assertTrue(page.contains("LockTiles("))
+        assertTrue(page.contains("StepGoal.PRESETS.forEach"))
+        assertTrue(page.contains("StepGoal.nudge(goal, -1)"))
+        // No slider: the goal can be any size, and the buttons and presets reach it.
+        assertFalse(page.contains("Slider("))
+    }
+
+    @Test
     fun theQrPartIsTheExistingManager() {
         assertTrue(page.contains("QRCodeManager()"))
     }

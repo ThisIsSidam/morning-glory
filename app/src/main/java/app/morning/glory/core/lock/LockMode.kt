@@ -6,6 +6,22 @@ enum class LockMode(val key: String, val label: String) {
     QR("qr", "QR code"),
     STEPS("steps", "Steps");
 
+    /** The heading of the Dismiss lock page's description of this lock. */
+    val headline: String
+        get() = when (this) {
+            OFF -> "Just tap Stop"
+            QR -> "Scan a code"
+            STEPS -> "Walk it off"
+        }
+
+    /** A short sentence under [headline] saying what the lock asks of you. */
+    val description: String
+        get() = when (this) {
+            OFF -> "Stop the alarm with the button. Nothing extra."
+            QR -> "Scan a code kept away from your bed."
+            STEPS -> "Walk this many steps to stop the alarm."
+        }
+
     /** One line for the Settings row: what stopping a sleep alarm takes in this mode. */
     fun summary(stepGoal: Int): String = when (this) {
         OFF -> "Stop the alarm with a button"

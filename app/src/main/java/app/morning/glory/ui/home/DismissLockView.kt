@@ -4,6 +4,35 @@ import android.Manifest
 import android.annotation.SuppressLint
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.animateIntAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
+import androidx.compose.material.icons.filled.QrCode2
+import androidx.compose.material.icons.filled.TouchApp
+import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import app.morning.glory.shared.components.animationsEnabled
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -34,7 +63,6 @@ import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -62,7 +90,6 @@ import app.morning.glory.core.utils.AppPreferences
 import app.morning.glory.shared.components.rememberResumedCheck
 import app.morning.glory.ui.home.components.QRCodeManager
 import app.morning.glory.ui.home.components.sheets.MeasureStepsSheetBody
-import kotlin.math.roundToInt
 
 /** The system stops showing the permission dialog after it was refused twice. */
 private const val DENIALS_BEFORE_SETTINGS = 2
@@ -175,17 +202,16 @@ fun DismissLockView(onBack: () -> Unit) {
                 PermissionBanner(onAllow = ::requestPermission)
             }
 
-            SectionTitle("Lock")
-            Tile {
-                ChoiceRow(
-                    // Phones without a step sensor are only offered what they can do.
-                    options = LockMode.entries.filter { it != LockMode.STEPS || hasSensor },
-                    selected = mode,
-                    label = { it.label },
-                    onSelect = { if (it == LockMode.STEPS) chooseSteps() else chooseMode(it) }
-                )
-            }
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
+            LockTiles(
+                // Phones without a step sensor are only offered what they can do.
+                options = LockMode.entries.filter { it != LockMode.STEPS || hasSensor },
+                selected = mode,
+                onSelect = { if (it == LockMode.STEPS) chooseSteps() else chooseMode(it) }
+            )
+            Spacer(modifier = Modifier.height(28.dp))
+            LockDescription(mode)
+            Spacer(modifier = Modifier.height(16.dp))
 
             when {
                 mode == LockMode.QR -> QRCodeManager()
@@ -199,12 +225,7 @@ fun DismissLockView(onBack: () -> Unit) {
                     onMeasure = { measuring = true }
                 )
 
-                else -> Text(
-                    text = "Your sleep alarm is stopped with the normal Stop button.",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 16.dp)
-                )
+                else -> Unit
             }
 
             Spacer(modifier = Modifier.height(32.dp))
@@ -252,45 +273,43 @@ private fun StepsSettings(
     val colors = MaterialTheme.colorScheme
     Column(modifier = Modifier.alpha(if (enabled) 1f else 0.38f)) {
         Tile {
-            Text("Steps to walk", style = MaterialTheme.typography.titleMedium)
-            Spacer(modifier = Modifier.height(12.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 FilledTonalIconButton(
-                    onClick = { onGoal(goal - 1) },
-                    enabled = enabled && goal > StepGoal.MIN
+                    onClick = { onGoal(StepGoal.nudge(goal, -1)) },
+                    enabled = enabled && goal > StepGoal.MIN,
+                    modifier = Modifier.size(52.dp)
                 ) { Icon(Icons.Default.Remove, contentDescription = "Fewer steps") }
 
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    GoalNumber(goal)
                     Text(
-                        text = "$goal",
-                        style = MaterialTheme.typography.displaySmall,
-                        color = colors.primary
-                    )
-                    Text(
-                        text = "about ${StepGoal.approximateMetres(goal)} m",
+                        text = "steps · about ${StepGoal.approximateMetres(goal)} m",
                         style = MaterialTheme.typography.bodySmall,
                         color = colors.onSurfaceVariant
                     )
                 }
 
                 FilledTonalIconButton(
-                    onClick = { onGoal(goal + 1) },
-                    enabled = enabled && goal < StepGoal.MAX
+                    onClick = { onGoal(StepGoal.nudge(goal, 1)) },
+                    enabled = enabled && goal < StepGoal.MAX,
+                    modifier = Modifier.size(52.dp)
                 ) { Icon(Icons.Default.Add, contentDescription = "More steps") }
             }
-            Slider(
-                value = goal.toFloat(),
-                onValueChange = { onGoal(it.roundToInt()) },
-                valueRange = StepGoal.MIN.toFloat()..StepGoal.MAX.toFloat(),
-                enabled = enabled
-            )
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("${StepGoal.MIN}", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
-                Text("${StepGoal.MAX}", style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant)
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                StepGoal.PRESETS.forEach { preset ->
+                    PresetChip(
+                        steps = preset,
+                        selected = goal == preset,
+                        enabled = enabled,
+                        onClick = { onGoal(preset) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
             }
         }
 
@@ -355,6 +374,165 @@ private fun StepsSettings(
                     )
                 }
             }
+        }
+    }
+}
+
+/** The goal as a big number that rolls up or down as it changes. */
+@Composable
+private fun GoalNumber(goal: Int) {
+    val animate = animationsEnabled()
+    AnimatedContent(
+        targetState = goal,
+        transitionSpec = {
+            if (!animate) {
+                EnterTransition.None togetherWith ExitTransition.None
+            } else {
+                val up = targetState > initialState
+                (slideInVertically(tween(180)) { if (up) it / 2 else -it / 2 } + fadeIn(tween(180))) togetherWith
+                    (slideOutVertically(tween(180)) { if (up) -it / 2 else it / 2 } + fadeOut(tween(120)))
+            }
+        },
+        label = "goal"
+    ) { value ->
+        Text(
+            text = "$value",
+            style = MaterialTheme.typography.displayMedium,
+            fontWeight = FontWeight.Light,
+            color = MaterialTheme.colorScheme.primary
+        )
+    }
+}
+
+/** A one-tap goal: filled with the primary colour while it is the current goal. */
+@Composable
+private fun PresetChip(
+    steps: Int,
+    selected: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    val container by animateColorAsState(if (selected) colors.primary else colors.secondaryContainer, label = "chip")
+    val content by animateColorAsState(if (selected) colors.onPrimary else colors.onSecondaryContainer, label = "chipText")
+    Box(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(container)
+            .selectable(selected = selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
+            .padding(vertical = 10.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(
+            text = "$steps",
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = content
+        )
+    }
+}
+
+private fun LockMode.tileLabel(): String = when (this) {
+    LockMode.OFF -> "Tap"
+    LockMode.QR -> "Scan"
+    LockMode.STEPS -> "Walk"
+}
+
+private fun LockMode.tileIcon(): ImageVector = when (this) {
+    LockMode.OFF -> Icons.Default.TouchApp
+    LockMode.QR -> Icons.Default.QrCode2
+    LockMode.STEPS -> Icons.AutoMirrored.Filled.DirectionsWalk
+}
+
+/** What the lock is, as a screen reader says it: "Tap to stop", "Scan a code", "Walk steps". */
+private fun LockMode.tileDescription(): String = when (this) {
+    LockMode.OFF -> "Tap the Stop button"
+    LockMode.QR -> "Scan a QR code"
+    LockMode.STEPS -> "Walk some steps"
+}
+
+/** Three big square tiles, one per lock; the chosen one springs from a rounded square into a circle. */
+@Composable
+private fun LockTiles(options: List<LockMode>, selected: LockMode, onSelect: (LockMode) -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        options.forEach { mode ->
+            LockTile(
+                mode = mode,
+                selected = mode == selected,
+                onClick = { onSelect(mode) },
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun LockTile(mode: LockMode, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val animate = animationsEnabled()
+    val corner by animateIntAsState(
+        targetValue = if (selected) 50 else 26,
+        animationSpec = if (animate) spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow) else snap(),
+        label = "corner"
+    )
+    val scale by animateFloatAsState(
+        targetValue = if (selected) 1.04f else 1f,
+        animationSpec = if (animate) spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium) else snap(),
+        label = "scale"
+    )
+    val container by animateColorAsState(if (selected) colors.primary else colors.surfaceContainer, label = "tile")
+    val content by animateColorAsState(if (selected) colors.onPrimary else colors.onSurface, label = "tileContent")
+    Column(
+        modifier = modifier
+            .aspectRatio(1f)
+            .scale(scale)
+            .clip(RoundedCornerShape(corner.coerceIn(0, 50)))
+            .background(container)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .semantics { contentDescription = mode.tileDescription() },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(mode.tileIcon(), contentDescription = null, tint = content, modifier = Modifier.size(34.dp))
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = mode.tileLabel(),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = content
+        )
+    }
+}
+
+/** What the chosen lock is, left-aligned under the tiles; the text changes with the choice. */
+@Composable
+private fun LockDescription(mode: LockMode) {
+    val animate = animationsEnabled()
+    AnimatedContent(
+        targetState = mode,
+        transitionSpec = {
+            if (animate) fadeIn(tween(220, delayMillis = 60)) togetherWith fadeOut(tween(120))
+            else EnterTransition.None togetherWith ExitTransition.None
+        },
+        label = "lockDescription",
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp)
+    ) { shown ->
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Text(shown.headline, style = MaterialTheme.typography.titleLarge)
+            Spacer(modifier = Modifier.height(2.dp))
+            Text(
+                text = shown.description,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

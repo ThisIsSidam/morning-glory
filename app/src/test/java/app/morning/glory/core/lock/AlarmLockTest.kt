@@ -37,7 +37,9 @@ class AlarmLockTest {
     @Test
     fun anOutOfRangeGoalIsBroughtIntoRange() {
         assertEquals(AlarmLock.Steps(10), lock(LockMode.STEPS, goal = 0))
-        assertEquals(AlarmLock.Steps(200), lock(LockMode.STEPS, goal = 999))
+        // A long measured walk is kept; only nonsense is brought down to the guard.
+        assertEquals(AlarmLock.Steps(999), lock(LockMode.STEPS, goal = 999))
+        assertEquals(AlarmLock.Steps(StepGoal.MAX), lock(LockMode.STEPS, goal = 1_000_000))
     }
 
     @Test
