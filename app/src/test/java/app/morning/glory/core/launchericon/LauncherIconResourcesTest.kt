@@ -47,13 +47,11 @@ class LauncherIconResourcesTest {
     }
 
     @Test
-    fun theFreshInstallEntryChangesOnlyOnAndroid12() {
+    fun theFreshInstallEntryIsTheDefaultOneOnEveryVersion() {
         val base = File(res, "values/launcher_icon.xml").readText()
-        val v31 = File(res, "values-v31/launcher_icon.xml").readText()
         assertTrue(base.contains("""name="launcher_default_enabled">true"""))
         assertTrue(base.contains("""name="launcher_material_enabled">false"""))
-        assertTrue(v31.contains("""name="launcher_default_enabled">false"""))
-        assertTrue(v31.contains("""name="launcher_material_enabled">true"""))
+        assertTrue("no per-version override: Material You is off by default", !File(res, "values-v31/launcher_icon.xml").exists())
     }
 
     @Test

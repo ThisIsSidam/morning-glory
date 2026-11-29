@@ -16,14 +16,14 @@ class SystemColorSchemeTest {
     }
 
     @Test
-    fun theFlowerSchemesAreReadable() {
-        assertTrue(FlowerDarkScheme.isReadable())
-        assertTrue(FlowerLightScheme.isReadable())
+    fun theBrandSchemesAreReadable() {
+        assertTrue(brandColorScheme(darkTheme = true).isReadable())
+        assertTrue(brandColorScheme(darkTheme = false).isReadable())
     }
 
     @Test
     fun aSchemeWithTextTheSameShadeAsItsSurfaceIsNotReadable() {
-        assertFalse(FlowerDarkScheme.copy(onSurface = FlowerDarkScheme.surface).isReadable())
-        assertFalse(FlowerLightScheme.copy(onPrimaryContainer = FlowerLightScheme.primaryContainer).isReadable())
+        assertFalse(brandColorScheme(true).let { it.copy(onSurface = it.surface) }.isReadable())
+        assertFalse(brandColorScheme(false).let { it.copy(onPrimaryContainer = it.primaryContainer) }.isReadable())
     }
 }

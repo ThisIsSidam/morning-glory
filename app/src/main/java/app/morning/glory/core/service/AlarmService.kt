@@ -1,9 +1,12 @@
 package app.morning.glory.core.service
 
+import app.morning.glory.core.audio.AlarmVolume
+import app.morning.glory.core.alarmlog.AlarmLog
 import android.app.Notification
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
+import android.media.AudioAttributes
 import android.os.Binder
 import android.os.Build
 import android.os.Handler
@@ -16,19 +19,22 @@ import android.util.Log
 import androidx.annotation.RequiresApi
 import app.morning.glory.core.audio.AppSoundPlayer
 import app.morning.glory.core.audio.RingtonePool
-import app.morning.glory.core.extensions.applyLocalTime
 import app.morning.glory.core.lock.AlarmLock
 import app.morning.glory.core.lock.AlarmLocks
 import app.morning.glory.core.lock.StepCounter
 import app.morning.glory.core.lock.StepProgress
 import app.morning.glory.core.notifications.AppNotificationManager
+import app.morning.glory.core.notifications.NotificationChannelType
 import app.morning.glory.core.receivers.WakeCheckAlarmReceiver
 import app.morning.glory.core.utils.AlarmType
+import app.morning.glory.core.utils.AlarmWakeLock
 import app.morning.glory.core.utils.AppAlarmManager
 import app.morning.glory.core.utils.AppPreferences
 import app.morning.glory.core.utils.CustomActions
 import app.morning.glory.ui.alarm.AlarmActivity
 import java.util.Calendar
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 class AlarmService : Service() {
 
@@ -56,6 +62,24 @@ class AlarmService : Service() {
 
         /** How long the alarm stays on after the goal was walked, if the alarm screen does not stop it first. */
         private const val GOAL_REACHED_GRACE_MILLIS = 3_000L
+
+        /** The foreground notification's id; see [AppNotificationManager.ALARM_NOTIFICATION_ID]. */
+        private const val NOTIFICATION_ID = AppNotificationManager.ALARM_NOTIFICATION_ID
+
+        /** Sent by the notification's buttons. */
+        const val ACTION_SNOOZE = "app.morning.glory.action.SNOOZE_ALARM"
+        const val ACTION_STOP = "app.morning.glory.action.STOP_ALARM"
+
+        /** Longest the CPU is held awake for one ring; a safety net, the alarm itself never times out. */
+        private const val RING_WAKE_LOCK_MILLIS = 15 * 60 * 1000L
+
+        private val _ringing = MutableStateFlow(false)
+
+        /**
+         * True from the moment the alarm rings until it is stopped or snoozed, by whoever did it.
+         * The alarm screen watches it so it closes when the notification's Stop or Snooze is used.
+         */
+        val ringing: StateFlow<Boolean> = _ringing
     }
 
     /// Creates the service and initiate the alarm sound player
@@ -65,49 +89,103 @@ class AlarmService : Service() {
         appSoundPlayer = AppSoundPlayer(this)
     }
 
-    /// On Trigger: Start playing the sound and show the notification
+    /// On Trigger: show the notification first, then start the sound, vibration and the rest
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        if (intent?.action == CustomActions.alarmTriggered(applicationContext)) {
-            if (isRunning) {
-                Log.d("AlarmService", "Alarm already running")
-                return START_STICKY
-            }
-
-            AppPreferences.init(applicationContext)
-
-            val alarmTypeString = intent.getStringExtra(AppAlarmManager.ALARM_TYPE_EXTRA_KEY)
-            activeAlarmType = AlarmType.valueOfOrNull(alarmTypeString) ?: run {
-                // Stop service if alarm type wasn't received.. bad intent
-                appSoundPlayer.stop()
-                stopSelf()
+        when (intent?.action) {
+            ACTION_SNOOZE -> {
+                snoozeAndDismissAlarm()
+                stopSelfIfIdle()
                 return START_NOT_STICKY
             }
 
-            activeSnoozeCount = intent.getIntExtra(AppAlarmManager.SNOOZE_COUNT_EXTRA_KEY, 0)
+            ACTION_STOP -> {
+                dismissAlarm()
+                stopSelfIfIdle()
+                return START_NOT_STICKY
+            }
 
-            // A new alarm starts a new walk (a snoozed alarm that rings again begins from zero).
-            // Reset before the screen opens so it never shows the last alarm's steps.
-            progress.reset()
+            CustomActions.alarmTriggered(applicationContext) -> {}
 
-            // Start in foreground with a notification
-            startForeground(111, createNotification())
-
-            // Cancel any pre-alarm notifications
-            AppNotificationManager.getNotificationManager(applicationContext)
-                .cancel(WakeCheckAlarmReceiver.WAKE_CHECK_ALARM_CODE)
-
-            // Start playing the alarm sound
-            playAlarmSound()
-
-            // Start vibration
-            startVibration()
-
-            startStepCountingIfLocked()
-
-            isRunning = true
+            else -> {
+                // Nothing to ring for (a restart without an intent).
+                stopSelfIfIdle()
+                return START_NOT_STICKY
+            }
         }
 
-        return START_STICKY
+        if (isRunning) {
+            AlarmLog.add(applicationContext, "AlarmService", "start ignored: an alarm is already ringing")
+            return START_REDELIVER_INTENT
+        }
+
+        AppPreferences.init(applicationContext)
+        AlarmLog.add(
+            applicationContext, "AlarmService",
+            "starting" + if (flags and START_FLAG_REDELIVERY != 0) " (redelivered after the system stopped it)" else ""
+        )
+
+        val alarmTypeString = intent?.getStringExtra(AppAlarmManager.ALARM_TYPE_EXTRA_KEY)
+        activeAlarmType = AlarmType.valueOfOrNull(alarmTypeString)
+        activeSnoozeCount = intent?.getIntExtra(AppAlarmManager.SNOOZE_COUNT_EXTRA_KEY, 0) ?: 0
+
+        // A new alarm starts a new walk (a snoozed alarm that rings again begins from zero).
+        // Reset before the screen opens so it never shows the last alarm's steps.
+        progress.reset()
+
+        // The foreground notification comes first and before anything that could fail: the system
+        // gives a few seconds to show it, and it is what carries the full-screen alarm screen.
+        // The channel is made here too, because a channel the user deleted would crash this call.
+        try {
+            NotificationChannelType.createAllChannels(this)
+            startForeground(NOTIFICATION_ID, createNotification())
+        } catch (e: Exception) {
+            AlarmLog.add(applicationContext, "AlarmService", "could not go foreground", e)
+            val type = activeAlarmType
+            activeAlarmType = null
+            if (type != null) AlarmRinger.fallBack(applicationContext, type, activeSnoozeCount)
+            AlarmWakeLock.release()
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        if (activeAlarmType == null) {
+            // A bad intent: nothing to ring for.
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        // Keep the CPU awake for as long as the alarm rings.
+        AlarmWakeLock.acquire(applicationContext, RING_WAKE_LOCK_MILLIS)
+
+        // Cancel any pre-alarm notifications
+        guarded("clear the reminder") {
+            AppNotificationManager.getNotificationManager(applicationContext)
+                .cancel(WakeCheckAlarmReceiver.WAKE_CHECK_ALARM_CODE)
+        }
+
+        // Each of these can fail on some phones; none may stop the others.
+        guarded("raise a quiet alarm volume") { AlarmVolume.boostIfQuiet(applicationContext) }
+        guarded("play the sound") { playAlarmSound() }
+        guarded("vibrate") { startVibration() }
+        guarded("count steps") { startStepCountingIfLocked() }
+
+        isRunning = true
+        _ringing.value = true
+        AlarmLog.add(applicationContext, "AlarmService", "ringing: ${activeAlarmType}, snooze $activeSnoozeCount")
+
+        return START_REDELIVER_INTENT
+    }
+
+    private inline fun guarded(what: String, block: () -> Unit) {
+        try {
+            block()
+        } catch (e: Exception) {
+            AlarmLog.add(applicationContext, "AlarmService", "could not $what", e)
+        }
+    }
+
+    private fun stopSelfIfIdle() {
+        if (!isRunning) stopSelf()
     }
 
     override fun onDestroy() {
@@ -132,7 +210,15 @@ class AlarmService : Service() {
             else -> longArrayOf(0, 400, 800) // Light
         }
 
-        vibrator?.vibrate(VibrationEffect.createWaveform(pattern, 0))
+        // Marked as an alarm: without it Android may ignore a vibration started in the background.
+        @Suppress("DEPRECATION")
+        vibrator?.vibrate(
+            VibrationEffect.createWaveform(pattern, 0),
+            AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+        )
     }
 
     private fun stopVibration() {
@@ -188,13 +274,14 @@ class AlarmService : Service() {
         handler.removeCallbacksAndMessages(null)
         appSoundPlayer.release()
         stopVibration()
+        AlarmWakeLock.release()
+        AlarmVolume.restore(applicationContext)
+        AlarmLog.add(applicationContext, "AlarmService", "stopped ($activeAlarmType)")
 
-        // Clear the saved alarm time and reschedule in case of sleep alarm
+        // A daily alarm was set for tomorrow the moment this one rang; this only makes sure of it.
+        // A one-off alarm is over and its saved time goes.
         when (activeAlarmType) {
-            AlarmType.SLEEP -> {
-                AppPreferences.sleepAlarmTime = null
-                manageReschedule()
-            }
+            AlarmType.SLEEP -> AppAlarmManager.ensureNextAlarm(applicationContext)
 
             AlarmType.NAP -> AppPreferences.napAlarmTime = null
             null -> {}
@@ -205,22 +292,9 @@ class AlarmService : Service() {
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
         isRunning = false
+        _ringing.value = false
         activeAlarmType = null
         activeSnoozeCount = 0
-    }
-
-    /// Check for daily time presence and set new alarm
-    private fun manageReschedule() {
-        val dailyAlarm = AppPreferences.dailyAlarm
-        if (dailyAlarm != null) {
-            val scheduleTime = Calendar.getInstance().applyLocalTime(dailyAlarm)
-            scheduleTime.add(Calendar.HOUR_OF_DAY, 24)
-            AppAlarmManager.scheduleAlarm(
-                applicationContext,
-                scheduleTime,
-                AlarmType.SLEEP
-            )
-        }
     }
 
     /**
@@ -234,6 +308,9 @@ class AlarmService : Service() {
         handler.removeCallbacksAndMessages(null)
         appSoundPlayer.stop()
         stopVibration()
+        AlarmWakeLock.release()
+        AlarmVolume.restore(applicationContext)
+        AlarmLog.add(applicationContext, "AlarmService", "snoozed ($activeAlarmType)")
 
         val time = Calendar.getInstance()
         time.add(Calendar.MINUTE, AppPreferences.snoozeDurationMinutes)
@@ -248,6 +325,7 @@ class AlarmService : Service() {
         stopForeground(STOP_FOREGROUND_REMOVE)
         stopSelf()
         isRunning = false
+        _ringing.value = false
         activeAlarmType = null
         activeSnoozeCount = 0
     }
@@ -266,9 +344,26 @@ class AlarmService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        // Snooze is always open on the alarm screen, so it is open here too. Stop is only offered when
+        // nothing locks the dismissal (a QR or Steps lock is only ever opened from the screen).
+        val type = activeAlarmType
+        val unlocked = type == null || AlarmLocks.current(this, type).let {
+            it is AlarmLock.None || it is AlarmLock.StepsUnavailable
+        }
+
         return AppNotificationManager.createAlarmNotification(
             context = this,
-            fullScreenPendingIntent = fullScreenPendingIntent
+            fullScreenPendingIntent = fullScreenPendingIntent,
+            snoozeIntent = actionPendingIntent(ACTION_SNOOZE, 2),
+            stopIntent = if (unlocked) actionPendingIntent(ACTION_STOP, 3) else null
         )
     }
+
+    private fun actionPendingIntent(action: String, requestCode: Int): PendingIntent =
+        PendingIntent.getService(
+            this,
+            requestCode,
+            Intent(this, AlarmService::class.java).setAction(action),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
 }

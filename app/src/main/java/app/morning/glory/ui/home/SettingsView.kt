@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.QueueMusic
 import androidx.compose.material.icons.filled.BatteryAlert
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreTime
 import androidx.compose.material.icons.filled.Notifications
@@ -59,11 +60,13 @@ import app.morning.glory.shared.components.SettingsSection
 import app.morning.glory.shared.components.SettingsSwitchRow
 import app.morning.glory.shared.components.rememberResumedCheck
 import app.morning.glory.ui.home.components.sheets.AboutSheetBody
+import app.morning.glory.ui.home.components.sheets.AlarmLogSheetBody
 import app.morning.glory.ui.home.components.sheets.RingtoneManagerSheetBody
 
 enum class SettingsSheet {
     RingtoneSheet,
     AboutSheet,
+    AlarmLogSheet,
     NONE
 }
 
@@ -94,6 +97,7 @@ fun SettingsView(onBack: () -> Unit, onOpenAlarmScreen: () -> Unit, onOpenDismis
             when (showSettingsSheet) {
                 SettingsSheet.RingtoneSheet -> RingtoneManagerSheetBody()
                 SettingsSheet.AboutSheet -> AboutSheetBody()
+                SettingsSheet.AlarmLogSheet -> AlarmLogSheetBody()
                 else -> {}
             }
         }
@@ -128,7 +132,7 @@ fun SettingsView(onBack: () -> Unit, onOpenAlarmScreen: () -> Unit, onOpenDismis
             // Reliability is at the top when attention is required..
             // If not, it is placed after the other sections.
             if (reliabilityNeedsAttention) {
-                ReliabilitySection()
+                ReliabilitySection(onOpenLog = { showSettingsSheet = SettingsSheet.AlarmLogSheet })
             }
 
             SettingsSection("Alarm") {
@@ -228,7 +232,7 @@ fun SettingsView(onBack: () -> Unit, onOpenAlarmScreen: () -> Unit, onOpenDismis
             }
 
             if (!reliabilityNeedsAttention) {
-                ReliabilitySection()
+                ReliabilitySection(onOpenLog = { showSettingsSheet = SettingsSheet.AlarmLogSheet })
             }
 
             // Material colours exist from Android 12; below that there is nothing to choose.
@@ -237,8 +241,7 @@ fun SettingsView(onBack: () -> Unit, onOpenAlarmScreen: () -> Unit, onOpenDismis
                     row { position ->
                         SettingsSwitchRow(
                             title = "Material You colours",
-                            subtitle = "Colours from your wallpaper for the app and its icon. " +
-                                    "The icon changes once you leave the app.",
+                            subtitle = "Wallpaper colours for the app and its icon",
                             icon = Icons.Default.ColorLens,
                             position = position,
                             checked = materialYou,
@@ -279,7 +282,7 @@ private fun Context.reliabilityNeedsAttention(): Boolean =
             !isIgnoringBatteryOptimizations()
 
 @Composable
-private fun ReliabilitySection() {
+private fun ReliabilitySection(onOpenLog: () -> Unit) {
     val context = LocalContext.current
     val notificationsAllowed by rememberResumedCheck { context.hasNotificationPermission() }
     val fullScreenAllowed by rememberResumedCheck { context.canUseFullScreenIntent() }
@@ -319,6 +322,16 @@ private fun ReliabilitySection() {
                 granted = batteryUnrestricted,
                 grantedLabel = "Unrestricted",
                 onRequest = { context.requestIgnoreBatteryOptimizations() }
+            )
+        }
+        row { position ->
+            SettingsRow(
+                title = "Alarm log",
+                subtitle = "What the alarm did and when, to find out why one did not ring",
+                icon = Icons.Default.History,
+                position = position,
+                onClick = onOpenLog,
+                trailing = { SettingsChevron() }
             )
         }
     }

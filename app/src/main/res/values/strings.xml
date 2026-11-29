@@ -4,12 +4,20 @@
     <!-- Notification Channels -->
     <string name="channel_alarms_name">Alarms</string>
     <string name="channel_alarms_description">Notifications for your alarms</string>
+    <string name="channel_ringing_name">Ringing alarm</string>
+    <string name="channel_ringing_description">Shown while an alarm is ringing</string>
+    <string name="channel_fallback_name">Alarm backup</string>
+    <string name="channel_fallback_description">Rings and vibrates by itself if the alarm could not start normally</string>
     <string name="channel_general_name">General</string>
     <string name="channel_general_description">General notifications</string>
     
     <!-- Notification Messages -->
     <string name="alarm_notification_title">Morning Glory</string>
     <string name="alarm_notification_content">Good morning! Time to start your day!</string>
+    <string name="alarm_action_snooze">Snooze</string>
+    <string name="alarm_action_stop">Stop</string>
+    <string name="alarm_missed_title">Missed alarm</string>
+    <string name="alarm_missed_content">Your alarm could not ring at %1$s.</string>
 
     <string name="turn_on_flashlight">Turn On Flashlight</string>
     <string name="turn_off_flashlight">Turn Off Flashlight</string>
