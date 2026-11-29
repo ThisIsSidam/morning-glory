@@ -30,10 +30,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 private val OuterCorner = 24.dp
 private val InnerCorner = 6.dp
+
+// Every line gets a whole, untrimmed line box. With the default trimming the first line of the
+// subtitle sat right under the title while its own wrapped lines kept their full leading, so the
+// text looked unevenly spaced. Equal-height boxes give one even rhythm from title to last line.
+private val RowLineHeightStyle = LineHeightStyle(
+    alignment = LineHeightStyle.Alignment.Center,
+    trim = LineHeightStyle.Trim.None
+)
+private val RowTitleStyle = TextStyle(lineHeight = 20.sp, lineHeightStyle = RowLineHeightStyle)
+private val RowSubtitleStyle = TextStyle(lineHeight = 18.sp, lineHeightStyle = RowLineHeightStyle)
 
 fun groupShape(position: GroupPosition): Shape = when (position) {
     GroupPosition.SINGLE -> RoundedCornerShape(OuterCorner)
@@ -76,17 +89,17 @@ fun SettingsRow(
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(modifier = Modifier.width(16.dp))
+        Spacer(modifier = Modifier.width(24.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLarge.merge(RowTitleStyle),
                 color = MaterialTheme.colorScheme.onSurface
             )
             if (subtitle != null) {
                 Text(
                     text = subtitle,
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodyMedium.merge(RowSubtitleStyle),
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
