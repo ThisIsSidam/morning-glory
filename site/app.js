@@ -110,6 +110,20 @@
     sync();
   }
 
+  // ---- Button ripple ----------------------------------------------------------
+  if (!reduce) {
+    document.addEventListener("pointerdown", function (e) {
+      var b = e.target.closest && e.target.closest(".btn");
+      if (!b || b.disabled) return;
+      var r = b.getBoundingClientRect(), size = Math.max(r.width, r.height) * 2;
+      var s = document.createElement("span");
+      s.className = "ripple";
+      s.style.cssText = "width:" + size + "px;height:" + size + "px;left:" + (e.clientX - r.left - size / 2) + "px;top:" + (e.clientY - r.top - size / 2) + "px";
+      b.appendChild(s);
+      s.addEventListener("animationend", function () { s.remove(); });
+    });
+  }
+
   // ---- Toast ----------------------------------------------------------------
   var toast = document.getElementById("toast");
   var toastTimer;

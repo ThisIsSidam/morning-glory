@@ -28,10 +28,12 @@
   <a class="skip" href="#main">Skip to content</a>
 
   <header class="top">
-    <a class="brandmark" href="#top" aria-label="Morning Glory, top of page">
-      <span class="mk" data-flower='{"drift":false}'></span>Morning Glory
-    </a>
-    <a class="btn" href="#get">Get</a>
+    <div class="bar">
+      <a class="brandmark" href="#top" aria-label="Morning Glory, top of page">
+        <span class="mk" data-flower='{"drift":false}'></span>Morning Glory
+      </a>
+      <a class="btn" href="#get">Get the app</a>
+    </div>
   </header>
 
   <main id="main">
@@ -40,13 +42,13 @@
       <div class="pin" id="top">
         <div class="words">
           <div class="w lead on">
-            <h1>Get out <br>of bed.</h1>
+            <h1>Get out <br>of <em>bed.</em></h1>
             <p class="sub">A minimal alarm for Android. Scan a code or walk a few steps to switch it off.</p>
             <div class="row">
               <button type="button" class="play" data-play aria-label="Get it on Google Play"><img src="assets/google-play-badge.png" width="646" height="250" alt="Get it on Google Play"></button>
-              <a class="btn alt" href="https://github.com/thisissidam/morning-glory/releases/latest" rel="noopener">Download APK</a>
+              <a class="btn alt" href="https://github.com/thisissidam/morning-glory/releases/latest" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download APK</a>
             </div>
-            <p class="fine">Free · Open source · Android 8+</p>
+            <ul class="chips"><li>Free</li><li>Open source</li><li>Android 8+</li></ul>
           </div>
           <div class="w">
             <h2>It rings.</h2>
@@ -58,21 +60,31 @@
           </div>
           <div class="w">
             <h2>Or walk.</h2>
-            <p class="sub">Pick how many steps. The alarm stops once you’ve walked them.</p>
+            <p class="sub">Pick how many steps. A flower blooms as you walk, and the alarm stops once it’s open.</p>
           </div>
           <div class="w">
             <h2>Pick your lock.</h2>
-            <p class="sub">Off, QR code or steps. Change it any time in Settings.</p>
+            <p class="sub">Tap, scan or walk. Change it any time in Settings.</p>
           </div>
         </div>
         <div class="phonewrap" aria-hidden="true">
           <div class="bg" id="jbg"></div>
           <div class="ph"><div class="ph-screen" id="jscreen">
-            <img class="layer on" src="assets/screens/sleep.webp" width="640" height="1327" alt="">
-            <img class="layer" src="assets/screens/ring.webp" width="640" height="1327" alt="">
-            <img class="layer" src="assets/screens/scan.webp" width="640" height="1327" alt="">
-            <img class="layer" src="assets/screens/walk.webp" width="640" height="1327" alt="">
-            <img class="layer" src="assets/screens/lock.webp" width="640" height="1327" alt="">
+            <div class="sbar" aria-hidden="true">
+              <span>6:30</span><i class="cam"></i>
+              <span class="sys">
+                <svg viewBox="0 0 20 14"><path d="M10 13.2L.4 4.4a13.6 13.6 0 0119.2 0z" opacity=".95"/></svg>
+                <svg viewBox="0 0 18 14"><path d="M17 13V1L1 13z"/></svg>
+                <svg viewBox="0 0 26 14"><rect x=".5" y="1" width="22" height="12" rx="3.4" fill="none" stroke="currentColor" opacity=".55"/><rect x="2.2" y="2.7" width="15" height="8.6" rx="2"/><rect x="23.4" y="4.6" width="2" height="4.8" rx="1" opacity=".55"/></svg>
+              </span>
+            </div>
+            <div class="view">
+              <img class="layer on" src="assets/screens/sleep.webp" width="640" height="1327" alt="">
+              <img class="layer" src="assets/screens/ring.webp" width="640" height="1327" alt="">
+              <img class="layer" src="assets/screens/scan.webp" width="640" height="1327" alt="">
+              <img class="layer" src="assets/screens/walk.webp" width="640" height="1327" alt="">
+              <img class="layer" src="assets/screens/lock.webp" width="640" height="1327" alt="">
+            </div>
           </div></div>
         </div>
         <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
@@ -81,15 +93,16 @@
     </section>
 
     <section class="get" id="get" aria-labelledby="get-h">
+      <div class="getbg" aria-hidden="true" data-flower='{"wedge":"--pc","wedgeAlpha":0.5,"heart":"--p","heartAlpha":0.12,"scrollTurn":0.03}'></div>
       <div class="in">
         <div class="getcopy">
-          <h2 id="get-h">Get it.</h2>
+          <h2 id="get-h">Get <em>it.</em></h2>
           <p class="sub">Free and open source. Google Play is coming soon; the APK is ready now.</p>
           <div class="row" style="margin-top:28px">
             <button type="button" class="play" data-play aria-label="Get it on Google Play"><img src="assets/google-play-badge.png" width="646" height="250" alt="Get it on Google Play"></button>
-            <a class="btn alt" href="https://github.com/thisissidam/morning-glory/releases/latest" rel="noopener">Download APK</a>
+            <a class="btn alt" href="https://github.com/thisissidam/morning-glory/releases/latest" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download APK</a>
           </div>
-          <p class="fine">Android 8+ · GPL-3.0</p>
+          <ul class="chips"><li>Android 8+</li><li>GPL-3.0</li></ul>
         </div>
 
         <div class="qrcard">
@@ -97,8 +110,8 @@
           <noscript><p class="noscript">The QR code needs JavaScript.</p></noscript>
           <p>Print it. Stick it far from bed.</p>
           <div class="row" style="justify-content:center">
-            <button type="button" class="btn alt" id="qr-png" aria-label="Download the QR code as a PNG">PNG</button>
-            <button type="button" class="btn alt" id="qr-svg" aria-label="Download the QR code as an SVG">SVG</button>
+            <button type="button" class="btn alt" id="qr-png" aria-label="Download the QR code as a PNG"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>PNG</button>
+            <button type="button" class="btn alt" id="qr-svg" aria-label="Download the QR code as an SVG"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>SVG</button>
           </div>
         </div>
       </div>

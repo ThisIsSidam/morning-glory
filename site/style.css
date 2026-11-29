@@ -23,12 +23,20 @@
   --line: #45464f;     /* outlineVariant */
   --inv: #e3e2e9;      /* inverseSurface */
   --on-inv: #2f3036;   /* inverseOnSurface */
+  --frame-a: #3b3d46;  /* phone frame highlight */
+  --frame-b: #1b1c21;  /* phone frame shade */
   --font: "Josefin Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { scroll-behavior: smooth; scroll-padding-top: 72px; -webkit-text-size-adjust: 100%; background: var(--bg); }
-body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 18px; line-height: 1.5; letter-spacing: .02em; -webkit-font-smoothing: antialiased; }
+html { scroll-behavior: smooth; scroll-padding-top: 88px; -webkit-text-size-adjust: 100%; background: var(--bg); }
+body { position: relative; margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font); font-size: 18px; line-height: 1.5; letter-spacing: .02em; -webkit-font-smoothing: antialiased; }
+body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60vmax 44vmax at 88% -8%, color-mix(in srgb, var(--pc) 42%, transparent), transparent 62%),
+    radial-gradient(52vmax 40vmax at -6% 104%, color-mix(in srgb, var(--pc) 28%, transparent), transparent 64%); }
+::selection { background: var(--pc); color: var(--on-pc); }
+html { scrollbar-color: var(--line) var(--bg); }
 h1, h2, h3, p, ol { margin: 0; }
 ol { padding: 0; list-style: none; }
 a { color: var(--p); text-underline-offset: 3px; }
@@ -37,76 +45,100 @@ a { color: var(--p); text-underline-offset: 3px; }
 .skip { position: absolute; left: 16px; top: -64px; z-index: 60; background: var(--p); color: var(--on-p); padding: 10px 16px; border-radius: 12px; text-decoration: none; font-weight: 600; }
 .skip:focus { top: 12px; }
 
-/* Buttons */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: .6em; height: 52px; padding: 0 28px; border: 0; border-radius: 999px; background: var(--p); color: var(--on-p); font: 600 1rem var(--font); letter-spacing: .04em; cursor: pointer; text-decoration: none; transition: transform .15s, box-shadow .15s, background .15s; }
-.btn:hover { transform: translateY(-1px); box-shadow: 0 10px 28px color-mix(in srgb, var(--p) 24%, transparent); }
-.btn:active { transform: scale(.98); }
-.btn.alt { background: var(--high); color: var(--p); }
-.btn.alt:hover { box-shadow: none; background: var(--highest); }
+/* Buttons: pill, with a Material-style state layer and a ripple (app.js) */
+.btn { position: relative; overflow: hidden; isolation: isolate; display: inline-flex; align-items: center; justify-content: center; gap: .6em; height: 54px; padding: 0 30px; border: 0; border-radius: 999px; background: linear-gradient(180deg, color-mix(in srgb, var(--p) 84%, #fff), var(--p)); color: var(--on-p); font: 600 1rem var(--font); letter-spacing: .04em; cursor: pointer; text-decoration: none; box-shadow: inset 0 1px 0 rgb(255 255 255 / .38), 0 1px 2px rgb(0 0 0 / .4), 0 8px 22px -8px color-mix(in srgb, var(--p) 55%, transparent); transition: transform .18s cubic-bezier(.3, 1.4, .5, 1), box-shadow .2s; -webkit-tap-highlight-color: transparent; }
+.btn::before { content: ""; position: absolute; inset: 0; z-index: -1; background: currentColor; opacity: 0; transition: opacity .2s; }
+.btn:hover { transform: translateY(-2px); box-shadow: inset 0 1px 0 rgb(255 255 255 / .38), 0 1px 2px rgb(0 0 0 / .4), 0 14px 30px -8px color-mix(in srgb, var(--p) 65%, transparent); }
+.btn:hover::before { opacity: .08; }
+.btn:active { transform: scale(.97); }
+.btn:active::before { opacity: .14; }
+.btn.alt { background: color-mix(in srgb, var(--high) 70%, transparent); color: var(--p); box-shadow: inset 0 0 0 1px var(--line); }
+.btn.alt:hover { box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--p) 55%, var(--line)); }
 .btn svg { width: 20px; height: 20px; flex: none; }
+.btn:disabled { opacity: .5; cursor: default; transform: none; }
+.ripple { position: absolute; z-index: -1; border-radius: 50%; background: currentColor; opacity: .22; transform: scale(0); pointer-events: none; animation: ripple .6s ease-out forwards; }
+@keyframes ripple { to { transform: scale(1); opacity: 0; } }
 /* Google's official badge, unmodified. The image carries its own clear space, so pull it back in line. */
-.play { display: inline-flex; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 14px; transition: transform .15s; }
+.play { display: inline-flex; padding: 0; border: 0; background: none; cursor: pointer; border-radius: 14px; transition: transform .18s cubic-bezier(.3, 1.4, .5, 1), filter .2s; -webkit-tap-highlight-color: transparent; }
 .play img { display: block; height: 76px; width: auto; margin: -12px -14px; }
-.play:hover { transform: translateY(-1px); }
-.play:active { transform: scale(.98); }
-.row { display: flex; gap: 12px; flex-wrap: wrap; }
+.play:hover { transform: translateY(-2px); filter: drop-shadow(0 10px 18px rgb(0 0 0 / .45)); }
+.play:active { transform: scale(.97); }
+.row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 26px; padding: 0; list-style: none; }
+.chips li { display: inline-flex; align-items: center; gap: .55em; height: 34px; padding: 0 14px; border-radius: 999px; font-size: .92rem; color: var(--mute); box-shadow: inset 0 0 0 1px var(--line); background: color-mix(in srgb, var(--low) 60%, transparent); }
+.chips li::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--p); box-shadow: 0 0 10px var(--p); }
 
-/* Header */
-.top { position: fixed; inset: 0 0 auto 0; z-index: 30; height: 72px; display: flex; align-items: center; justify-content: space-between; padding: 0 clamp(16px, 4vw, 48px); background: color-mix(in srgb, var(--bg) 82%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
-.top .btn { height: 40px; padding: 0 22px; font-size: .95rem; }
+/* Header: a floating glass pill */
+.top { position: fixed; inset: 12px 0 auto 0; z-index: 30; padding: 0 clamp(12px, 3vw, 32px); pointer-events: none; }
+.top .bar { pointer-events: auto; max-width: 1180px; height: 60px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; padding: 0 9px 0 20px; border-radius: 999px; background: color-mix(in srgb, var(--bg) 62%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 70%, transparent), 0 12px 32px -14px rgb(0 0 0 / .6); }
+.top .btn { height: 42px; padding: 0 22px; font-size: .95rem; }
 .brandmark { display: inline-flex; align-items: center; gap: 10px; font-weight: 600; letter-spacing: .05em; color: var(--ink); text-decoration: none; }
-.mk { width: 34px; height: 34px; display: block; }
+.mk { width: 32px; height: 32px; display: block; }
 
 h1 { font-size: clamp(3rem, 7vw, 5.6rem); font-weight: 600; line-height: 1; letter-spacing: .01em; }
+h1 em, h2 em { font-style: normal; background: linear-gradient(100deg, var(--p), color-mix(in srgb, var(--p) 55%, #fff)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 h2 { font-size: clamp(2.6rem, 6vw, 4.6rem); font-weight: 600; line-height: 1.05; }
 .sub { color: var(--mute); font-size: 1.3rem; line-height: 1.45; max-width: 30ch; margin: 16px 0 0; text-wrap: balance; }
 .fine { color: var(--mute); font-size: .95rem; margin-top: 22px; text-wrap: balance; }
 
 /* One pinned stage, from the very first screen: the words and the phone change as you scroll */
 .journey { height: 520vh; position: relative; }
-.pin { position: sticky; top: 0; height: 100vh; height: 100dvh; display: grid; grid-template-columns: 1.1fr .9fr; align-items: center; max-width: 1180px; margin: 0 auto; padding: 72px 24px 0; gap: 24px; }
+.pin { position: sticky; top: 0; height: 100vh; height: 100dvh; display: grid; grid-template-columns: 1.1fr .9fr; align-items: center; max-width: 1180px; margin: 0 auto; padding: 84px 24px 0; gap: 24px; }
 .words { display: grid; align-items: center; }
-.w { grid-area: 1 / 1; align-self: center; opacity: 0; visibility: hidden; transform: translateY(26px); transition: opacity .5s ease, transform .5s ease, visibility 0s .5s; }
-.w.on { opacity: 1; visibility: visible; transform: none; transition-delay: 0s; }
+.w { grid-area: 1 / 1; align-self: center; opacity: 0; visibility: hidden; transform: translateY(26px); filter: blur(6px); transition: opacity .5s ease, transform .5s ease, filter .5s ease, visibility 0s .5s; }
+.w.on { opacity: 1; visibility: visible; transform: none; filter: none; transition-delay: 0s; }
 .w h2 { font-size: clamp(2.3rem, 4.8vw, 3.7rem); }
 .lead .sub { margin-bottom: 32px; }
 .phonewrap { position: relative; display: grid; place-items: center; }
 .phonewrap .bg { position: absolute; width: min(600px, 100%); aspect-ratio: 1; opacity: .85; }
-.phonewrap .ph { --w: min(270px, 38vh); position: relative; }
+.phonewrap .ph { --w: min(270px, 37vh); position: relative; }
 .layer { position: absolute; inset: 0; opacity: 0; transition: opacity .5s ease; }
 .layer.on { opacity: 1; }
 .dots { position: absolute; right: 24px; top: 50%; transform: translateY(-50%); display: grid; gap: 10px; }
-.dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--line); transition: .3s; }
-.dots i.on { background: var(--p); transform: scale(1.5); }
+.dots i { width: 8px; height: 8px; border-radius: 99px; background: var(--line); transition: height .35s cubic-bezier(.3, 1.4, .5, 1), background .3s; }
+.dots i.on { background: var(--p); height: 26px; box-shadow: 0 0 12px color-mix(in srgb, var(--p) 60%, transparent); }
 .cue { position: absolute; left: 50%; bottom: 14px; width: 44px; height: 44px; margin-left: -22px; display: grid; place-items: center; color: var(--mute); opacity: 0; pointer-events: none; transition: opacity .3s; animation: nudge 2.2s ease-in-out infinite; }
 .cue svg { width: 26px; height: 26px; }
 .journey[data-step="0"] .cue { opacity: .85; pointer-events: auto; }
 @keyframes nudge { 50% { transform: translateY(6px); } }
 
 /* Get it */
-.get { background: var(--low); }
-.get .in { max-width: 1040px; margin: 0 auto; padding: 110px 24px; display: grid; grid-template-columns: 1fr auto; gap: 56px; align-items: center; }
-.qrcard { background: var(--high); border-radius: 32px; padding: 26px; box-shadow: 0 30px 60px -24px rgba(0, 0, 0, .6); display: grid; gap: 14px; justify-items: center; text-align: center; width: min(100%, 320px); }
-.qrcard canvas { width: 212px; height: 212px; border-radius: 14px; display: block; } /* stays white: a code needs a light quiet zone to scan */
+.get { position: relative; overflow: hidden; background: linear-gradient(180deg, var(--bg), var(--low) 38%); }
+.get::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 1px; background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--p) 40%, transparent), transparent); }
+.getbg { position: absolute; right: -150px; bottom: -190px; width: 620px; height: 620px; opacity: .55; pointer-events: none; }
+.get .in { position: relative; max-width: 1040px; margin: 0 auto; padding: 120px 24px; display: grid; grid-template-columns: 1fr auto; gap: 56px; align-items: center; }
+.qrcard { position: relative; border: 1px solid transparent; border-radius: 32px; padding: 26px; background: linear-gradient(var(--high), var(--high)) padding-box, linear-gradient(160deg, color-mix(in srgb, var(--p) 60%, transparent), color-mix(in srgb, var(--line) 50%, transparent) 50%, transparent) border-box; box-shadow: 0 40px 70px -28px rgb(0 0 0 / .7), 0 0 80px -30px color-mix(in srgb, var(--p) 35%, transparent); display: grid; gap: 14px; justify-items: center; text-align: center; width: min(100%, 320px); }
+.qrcard canvas { width: 212px; height: 212px; border-radius: 16px; display: block; box-shadow: 0 0 0 6px color-mix(in srgb, var(--p) 14%, transparent); } /* stays white: a code needs a light quiet zone to scan */
 .qrcard p { color: var(--mute); }
-.qrcard .btn.alt { background: var(--highest); }
-.qrcard .btn.alt:hover { background: var(--line); }
-.qrcard .btn { height: 42px; padding: 0 22px; }
+.qrcard .btn { height: 42px; padding: 0 20px; }
 .noscript { color: var(--ink); font-size: .95rem; }
 
-footer { padding: 32px 24px 48px; text-align: center; color: var(--mute); font-size: .95rem; }
+footer { padding: 36px 24px 52px; text-align: center; color: var(--mute); font-size: .95rem; background: var(--low); box-shadow: inset 0 1px 0 color-mix(in srgb, var(--line) 60%, transparent); }
 footer nav { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; margin-bottom: 14px; }
 footer nav a { color: var(--mute); text-decoration: none; }
-footer nav a:hover { color: var(--p); text-decoration: underline; }
+footer nav a { transition: color .15s; }
+footer nav a:hover { color: var(--p); text-decoration: underline; text-underline-offset: 4px; }
 footer .legal { font-size: .8rem; max-width: 70ch; margin: 0 auto; }
 
-#toast { position: fixed; left: 50%; bottom: 28px; z-index: 50; transform: translate(-50%, 20px); opacity: 0; max-width: min(440px, calc(100% - 32px)); background: var(--inv); color: var(--on-inv); padding: 13px 22px; border-radius: 14px; text-align: center; transition: .2s; pointer-events: none; }
+#toast { position: fixed; left: 50%; bottom: 28px; z-index: 50; transform: translate(-50%, 20px); opacity: 0; max-width: min(440px, calc(100% - 32px)); background: var(--inv); color: var(--on-inv); padding: 14px 24px; border-radius: 18px; box-shadow: 0 16px 40px -12px rgb(0 0 0 / .6); text-align: center; transition: .2s; pointer-events: none; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 
-/* ---- The phone: the app's real screenshots, whole (status and gesture bars trimmed, nothing cropped at the sides) ---- */
-.ph { --w: 260px; width: var(--w); aspect-ratio: 1 / 2.014; border-radius: calc(var(--w) * .145); padding: calc(var(--w) * .028); background: var(--highest); box-shadow: 0 40px 80px -20px rgba(0, 0, 0, .7), 0 0 0 1px var(--line), inset 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent); flex: none; }
-.ph-screen { width: 100%; height: 100%; border-radius: calc(var(--w) * .12); overflow: hidden; background: var(--bg); position: relative; }
-.ph-screen .layer { width: 100%; height: 100%; display: block; object-fit: fill; }
+/* ---- The phone: the app's real screenshots under a drawn status bar, so nothing sits in the rounded corners ---- */
+.ph { --w: 260px; position: relative; width: var(--w); aspect-ratio: 1 / 2.109; border-radius: calc(var(--w) * .15); padding: calc(var(--w) * .03); background: linear-gradient(150deg, var(--frame-a), var(--frame-b) 42%, var(--frame-a)); box-shadow: 0 50px 90px -24px rgb(0 0 0 / .75), 0 0 0 1px color-mix(in srgb, var(--ink) 16%, transparent), inset 0 0 0 1px rgb(255 255 255 / .09), 0 0 90px -30px color-mix(in srgb, var(--p) 40%, transparent); flex: none; animation: float 8s ease-in-out infinite; }
+/* the side buttons */
+.ph::before, .ph::after { content: ""; position: absolute; width: calc(var(--w) * .014); border-radius: 3px; background: var(--frame-a); box-shadow: 0 0 0 1px color-mix(in srgb, var(--ink) 10%, transparent); }
+.ph::before { right: calc(var(--w) * -.012); top: 24%; height: 9%; }
+.ph::after { left: calc(var(--w) * -.012); top: 20%; height: 14%; }
+@keyframes float { 50% { transform: translateY(-8px); } }
+.ph-screen { width: 100%; height: 100%; border-radius: calc(var(--w) * .122); overflow: hidden; background: var(--bg); position: relative; display: grid; grid-template-rows: calc(var(--w) * .1) 1fr; }
+.sbar { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between; padding: 0 calc(var(--w) * .085) 0 calc(var(--w) * .09); font-size: calc(var(--w) * .037); font-weight: 600; letter-spacing: .02em; color: var(--ink); background: var(--bg); }
+.sbar .cam { position: absolute; left: 50%; top: 50%; width: calc(var(--w) * .036); height: calc(var(--w) * .036); transform: translate(-50%, -50%); border-radius: 50%; background: var(--lowest); box-shadow: inset 0 0 0 calc(var(--w) * .004) color-mix(in srgb, var(--ink) 18%, transparent); }
+.sbar .sys { display: inline-flex; align-items: center; gap: calc(var(--w) * .014); }
+.sbar svg { height: calc(var(--w) * .036); width: auto; display: block; fill: currentColor; }
+.view { position: relative; overflow: hidden; }
+.view::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 6%; z-index: 1; background: linear-gradient(var(--bg), transparent); pointer-events: none; }
+.view::after { content: ""; position: absolute; left: 50%; bottom: 1.4%; width: 34%; height: calc(var(--w) * .014); transform: translateX(-50%); border-radius: 99px; background: var(--ink); opacity: .55; z-index: 1; }
+.view .layer { width: 100%; height: 100%; display: block; object-fit: cover; }
 
 /* No JavaScript: the steps simply read down the page */
 .no-js .journey { height: auto; }
@@ -118,7 +150,7 @@ footer .legal { font-size: .8rem; max-width: 70ch; margin: 0 auto; }
 @media (max-width: 800px) {
   body { font-size: 17px; }
   .pin, .get .in { grid-template-columns: 1fr; }
-  .pin { align-content: center; gap: 0; text-align: center; padding: 64px 20px 28px; }
+  .pin { align-content: center; gap: 0; text-align: center; padding: 76px 20px 28px; }
   .words { justify-items: center; }
   .sub { margin: 12px auto 0; font-size: 1.08rem; max-width: 32ch; }
   h1 { font-size: clamp(2.3rem, 10.5vw, 3.2rem); }
@@ -128,10 +160,13 @@ footer .legal { font-size: .8rem; max-width: 70ch; margin: 0 auto; }
   .lead .row { justify-content: center; flex-wrap: nowrap; gap: 8px; }
   .lead .btn { height: 46px; padding: 0 18px; font-size: .92rem; }
   .lead .play img { height: 66px; margin: -10px -12px; }
-  .lead .fine { margin-top: 12px; font-size: .88rem; }
+  .lead .chips { justify-content: center; margin-top: 14px; }
+  .lead .chips li { height: 30px; font-size: .82rem; padding: 0 11px; }
+  .top .bar { height: 54px; }
+  .getbg { right: -220px; bottom: -240px; width: 520px; height: 520px; }
   /* the phone takes whatever height the words leave */
   .phonewrap { margin-top: 12px; }
-  .phonewrap .ph { --w: clamp(104px, calc((100dvh - 380px) / 2.02), 190px); }
+  .phonewrap .ph { --w: clamp(104px, calc((100dvh - 380px) / 2.12), 190px); }
   .phonewrap .bg { width: min(360px, 100%); }
   .dots { display: none; }
   .cue { display: none; }
@@ -142,4 +177,5 @@ footer .legal { font-size: .8rem; max-width: 70ch; margin: 0 auto; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; animation: none !important; }
+  .w { filter: none; }
 }
