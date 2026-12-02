@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.BatteryAlert
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.MoreTime
+import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.ColorLens
 import androidx.compose.material.icons.filled.Palette
@@ -44,6 +45,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import app.morning.glory.core.about.WhatsNew
 import app.morning.glory.core.extensions.canUseFullScreenIntent
 import app.morning.glory.core.extensions.hasNotificationPermission
 import app.morning.glory.core.extensions.isIgnoringBatteryOptimizations
@@ -62,11 +64,13 @@ import app.morning.glory.shared.components.rememberResumedCheck
 import app.morning.glory.ui.home.components.sheets.AboutSheetBody
 import app.morning.glory.ui.home.components.sheets.AlarmLogSheetBody
 import app.morning.glory.ui.home.components.sheets.RingtoneManagerSheetBody
+import app.morning.glory.ui.home.components.sheets.WhatsNewSheetBody
 
 enum class SettingsSheet {
     RingtoneSheet,
     AboutSheet,
     AlarmLogSheet,
+    WhatsNewSheet,
     NONE
 }
 
@@ -98,6 +102,7 @@ fun SettingsView(onBack: () -> Unit, onOpenAlarmScreen: () -> Unit, onOpenDismis
                 SettingsSheet.RingtoneSheet -> RingtoneManagerSheetBody()
                 SettingsSheet.AboutSheet -> AboutSheetBody()
                 SettingsSheet.AlarmLogSheet -> AlarmLogSheetBody()
+                SettingsSheet.WhatsNewSheet -> WhatsNewSheetBody()
                 else -> {}
             }
         }
@@ -255,6 +260,16 @@ fun SettingsView(onBack: () -> Unit, onOpenAlarmScreen: () -> Unit, onOpenDismis
             }
 
             SettingsSection("About") {
+                row { position ->
+                    SettingsRow(
+                        title = "What's new",
+                        subtitle = "The key changes in ${WhatsNew.VERSION}",
+                        icon = Icons.Default.AutoAwesome,
+                        position = position,
+                        onClick = { showSettingsSheet = SettingsSheet.WhatsNewSheet },
+                        trailing = { SettingsChevron() }
+                    )
+                }
                 row { position ->
                     SettingsRow(
                         title = "About Morning Glory",
