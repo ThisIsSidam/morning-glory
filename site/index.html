@@ -26,50 +26,73 @@
 </head>
 <body>
   <a class="skip" href="#main">Skip to content</a>
+  <div class="progress" id="progress" aria-hidden="true"></div>
 
   <header class="top">
-    <div class="bar">
-      <a class="brandmark" href="#top" aria-label="Morning Glory, top of page">
-        <span class="mk" data-flower='{"drift":false}'></span>Morning Glory
-      </a>
+    <a class="brandmark" href="#top" aria-label="Morning Glory, top of page">
+      <span class="mk" data-flower='{"drift":false}'></span>Morning Glory
+    </a>
+    <nav class="toplinks" aria-label="Project links">
+      <a class="tl" href="https://github.com/thisissidam/morning-glory" rel="noopener">Source</a>
+      <a class="tl" href="https://github.com/thisissidam/morning-glory/releases" rel="noopener">Releases</a>
       <a class="btn" href="#get">Get the app</a>
-    </div>
+    </nav>
   </header>
 
+  <!-- Where you are in the story: one tick per beat, then the download. Built for scrolling, so it needs JavaScript. -->
+  <nav class="rail" id="rail" aria-label="Sections">
+    <button type="button" data-i="0" aria-label="Start"><span>Start</span></button>
+    <button type="button" data-i="1" aria-label="Set it"><span>Set</span></button>
+    <button type="button" data-i="2" aria-label="It rings"><span>Ring</span></button>
+    <button type="button" data-i="3" aria-label="Scan a code"><span>Scan</span></button>
+    <button type="button" data-i="4" aria-label="Walk"><span>Walk</span></button>
+    <button type="button" data-i="5" aria-label="Pick your lock"><span>Lock</span></button>
+    <button type="button" data-i="6" aria-label="Get it"><span>Get</span></button>
+  </nav>
+
   <main id="main">
-    <!-- The hero is the first step of the scroll story: the same pinned stage, the same phone. -->
+    <!-- One pinned stage: the phone stays put while the words on both sides, and the screen, change as you scroll. -->
     <section class="journey" id="journey" aria-label="Morning Glory, and how it works">
       <div class="pin" id="top">
-        <div class="words">
-          <div class="w lead on">
-            <h1>Get out <br>of <em>bed.</em></h1>
-            <p class="sub">A minimal alarm for Android. Scan a code or walk a few steps to switch it off.</p>
-            <div class="row">
-              <button type="button" class="play" data-play aria-label="Get it on Google Play"><img src="assets/google-play-badge.png" width="646" height="250" alt="Get it on Google Play"></button>
-              <a class="btn alt" href="https://github.com/thisissidam/morning-glory/releases/latest" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download APK</a>
+
+        <div class="left">
+          <span class="badge" aria-hidden="true"><span class="mk" data-flower='{}'></span></span>
+          <div class="words">
+            <div class="w lead on">
+              <h1>Get out <br>of <em>bed.</em></h1>
+              <p class="sub">A minimal alarm for Android. Scan a code or walk a few steps to switch it off.</p>
+              <div class="row">
+                <button type="button" class="play" data-play aria-label="Get it on Google Play"><img src="assets/google-play-badge.png" width="646" height="250" alt="Get it on Google Play"></button>
+                <a class="btn alt" href="https://github.com/thisissidam/morning-glory/releases/latest" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4.5-4.5M12 15l4.5-4.5M5 19h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Download APK</a>
+              </div>
             </div>
-            <ul class="chips"><li>Free</li><li>Open source</li><li>Android 8+</li></ul>
-          </div>
-          <div class="w">
-            <h2>It rings.</h2>
-            <p class="sub">A calm screen in your colours. With a lock on, Stop waits until you’re up.</p>
-          </div>
-          <div class="w">
-            <h2>Scan a code.</h2>
-            <p class="sub">Print the QR code from this page and stick it far from bed. Scan it to stop.</p>
-          </div>
-          <div class="w">
-            <h2>Or walk.</h2>
-            <p class="sub">Pick how many steps. A flower blooms as you walk, and the alarm stops once it’s open.</p>
-          </div>
-          <div class="w">
-            <h2>Pick your lock.</h2>
-            <p class="sub">Tap, scan or walk. Change it any time in Settings.</p>
+            <div class="w">
+              <h2>Set it.</h2>
+              <p class="sub">Pick a time, or a countdown. That is the whole setup.</p>
+            </div>
+            <div class="w">
+              <h2>It rings.</h2>
+              <p class="sub">A calm screen in your colours. With a lock on, Stop waits until you’re up.</p>
+            </div>
+            <div class="w">
+              <h2>Scan a code.</h2>
+              <p class="sub">Print the QR code from this page and stick it far from bed. Scan it to stop.</p>
+            </div>
+            <div class="w">
+              <h2>Or walk.</h2>
+              <p class="sub">Pick how many steps. A flower blooms as you walk, and the alarm stops once it’s open.</p>
+            </div>
+            <div class="w">
+              <h2>Pick your lock.</h2>
+              <p class="sub">Tap, scan or walk. Change it any time in Settings.</p>
+            </div>
           </div>
         </div>
-        <div class="phonewrap" aria-hidden="true">
+
+        <div class="phonewrap" id="phonewrap" aria-hidden="true">
           <div class="bg" id="jbg"></div>
-          <div class="ph"><div class="ph-screen" id="jscreen">
+          <div class="rings"><i style="--k:0"></i><i style="--k:1"></i><i style="--k:2"></i></div>
+          <div class="rise" id="rise"><div class="shake"><div class="ph"><div class="ph-screen" id="jscreen">
             <div class="sbar" aria-hidden="true">
               <span>6:30</span><i class="cam"></i>
               <span class="sys">
@@ -78,16 +101,63 @@
                 <svg viewBox="0 0 26 14"><rect x=".5" y="1" width="22" height="12" rx="3.4" fill="none" stroke="currentColor" opacity=".55"/><rect x="2.2" y="2.7" width="15" height="8.6" rx="2"/><rect x="23.4" y="4.6" width="2" height="4.8" rx="1" opacity=".55"/></svg>
               </span>
             </div>
+            <!-- One layer per beat, in the order of the words. The first is the app's own splash, drawn live.
+                 To move to video later, swap an <img> for <video muted loop playsinline class="layer" poster="…">:
+                 app.js plays it while its beat is showing and rewinds it afterwards. -->
             <div class="view">
-              <img class="layer on" src="assets/screens/sleep.webp" width="640" height="1327" alt="">
+              <div class="layer splash on" id="splash"><div class="splash-flower" id="splash-flower"></div></div>
+              <img class="layer" src="assets/screens/sleep.webp" width="640" height="1327" alt="">
               <img class="layer" src="assets/screens/ring.webp" width="640" height="1327" alt="">
               <img class="layer" src="assets/screens/scan.webp" width="640" height="1327" alt="">
               <img class="layer" src="assets/screens/walk.webp" width="640" height="1327" alt="">
               <img class="layer" src="assets/screens/lock.webp" width="640" height="1327" alt="">
             </div>
-          </div></div>
+          </div></div></div></div>
         </div>
-        <div class="dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+
+        <div class="side">
+          <div class="s on">
+            <div class="tiles">
+              <div class="tile" style="--n:0"><i><svg viewBox="0 0 24 24"><path d="M8.5 8L4.5 12l4 4M15.5 8l4 4-4 4"/></svg></i><p><b>Free and open source</b><span>No ads, and it never asks for internet access.</span></p></div>
+              <div class="tile" style="--n:1"><i><svg viewBox="0 0 24 24"><path d="M6 17.5h12l-1.5-2V11a4.5 4.5 0 0 0-9 0v4.5z"/><path d="M10.2 20a1.9 1.9 0 0 0 3.6 0"/></svg></i><p><b>Two alarms, nothing else</b><span>One for sleep, one for naps.</span></p></div>
+            </div>
+            <p class="kicker">Key features</p>
+            <ul class="chips tags"><li>QR lock</li><li>Step lock</li><li>Night clock</li><li>Your own sounds</li><li>Your own photo</li><li>Android 8+</li></ul>
+          </div>
+          <div class="s">
+            <div class="tiles">
+              <div class="tile" style="--n:0"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.5V12l3 2"/></svg></i><p><b>At or In</b><span>A time of day, or a countdown from now.</span></p></div>
+              <div class="tile" style="--n:1"><i><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></i><p><b>Naps in one tap</b><span>Four quick durations, yours to change.</span></p></div>
+            </div>
+          </div>
+          <div class="s">
+            <div class="tiles">
+              <div class="tile" style="--n:0"><i><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/></svg></i><p><b>Your own screen</b><span>A gradient, a moving pattern or your own photo.</span></p></div>
+              <div class="tile" style="--n:1"><i><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2.2"/><circle cx="17" cy="16" r="2.2"/></svg></i><p><b>Your own sound</b><span>Import any sound, or let each alarm pick one at random.</span></p></div>
+            </div>
+          </div>
+          <div class="s">
+            <div class="tiles">
+              <div class="tile" style="--n:0"><i><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.2"/><rect x="14" y="4" width="6" height="6" rx="1.2"/><rect x="4" y="14" width="6" height="6" rx="1.2"/><path d="M14 14h2.5v2.5H14zM18 18h2M18 14h2"/></svg></i><p><b>Pick your code</b><span>Scan one in Settings. Only that code stops the alarm.</span></p></div>
+              <div class="tile" style="--n:1"><i><svg viewBox="0 0 24 24"><path d="M6 20V5.5A1.5 1.5 0 0 1 7.5 4h9A1.5 1.5 0 0 1 18 5.5V20M4 20h16"/><circle cx="14.5" cy="12.5" r=".9" fill="currentColor"/></svg></i><p><b>In another room</b><span>Stick it where you want to be awake.</span></p></div>
+              <div class="tile" style="--n:2"><i><svg viewBox="0 0 24 24"><path d="M7 9V4h10v5M7 17H5.5A1.5 1.5 0 0 1 4 15.5v-5A1.5 1.5 0 0 1 5.5 9h13a1.5 1.5 0 0 1 1.5 1.5v5a1.5 1.5 0 0 1-1.5 1.5H17"/><rect x="7" y="14" width="10" height="6" rx="1"/></svg></i><p><b>Print it here</b><span>The code at the end of this page downloads as PNG or SVG.</span></p></div>
+            </div>
+          </div>
+          <div class="s">
+            <div class="tiles">
+              <div class="tile" style="--n:0"><i><svg viewBox="0 0 24 24"><path d="M5 8h14M5 16h14"/><circle cx="9" cy="8" r="2.2"/><circle cx="15" cy="16" r="2.2"/></svg></i><p><b>Set the steps</b><span>With the buttons, or tap 20, 50, 100 or 150.</span></p></div>
+              <div class="tile" style="--n:1"><i><svg viewBox="0 0 24 24"><path d="M4 15.5L15.5 4 20 8.5 8.5 20z"/><path d="M8 12l2 2M11 9l2 2M14 6l2 2"/></svg></i><p><b>Measure them</b><span>Walk from your bed to where you want to be awake, once.</span></p></div>
+            </div>
+          </div>
+          <div class="s">
+            <div class="tiles">
+              <div class="tile" style="--n:0"><i><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.6" fill="currentColor"/></svg></i><p><b>Tap to stop</b><span>No lock. Stop is one tap.</span></p></div>
+              <div class="tile" style="--n:1"><i><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1.2"/><rect x="14" y="4" width="6" height="6" rx="1.2"/><rect x="4" y="14" width="6" height="6" rx="1.2"/><path d="M14 14h2.5v2.5H14zM18 18h2M18 14h2"/></svg></i><p><b>Scan a QR code</b><span>Stop only with the right code.</span></p></div>
+              <div class="tile" style="--n:2"><i><svg viewBox="0 0 24 24"><path d="M9.5 4.5c1.6 0 2.7 1.6 2.7 3.8 0 2.2-1 3.7-2.7 3.7S6.8 10.5 6.8 8.3c0-2.2 1.1-3.8 2.7-3.8zM14.5 11.5c1.6 0 2.7 1.5 2.7 3.7 0 2.2-1.1 3.8-2.7 3.8s-2.7-1.6-2.7-3.8c0-2.2 1.1-3.7 2.7-3.7z"/></svg></i><p><b>Walk some steps</b><span>Stop once the flower has bloomed.</span></p></div>
+            </div>
+          </div>
+        </div>
+
         <a class="cue" href="#get" aria-label="Skip to the download section"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
       </div>
     </section>
@@ -124,6 +194,7 @@
       <a href="https://github.com/thisissidam/morning-glory/releases" rel="noopener">Releases</a>
       <a href="https://github.com/thisissidam/morning-glory/issues" rel="noopener">Report an issue</a>
       <a href="https://github.com/thisissidam/morning-glory/blob/main/LICENSE" rel="noopener">GPL-3.0</a>
+      <button type="button" class="linkish" id="replay">Replay</button>
     </nav>
     <p class="legal">Set in Josefin Sans, SIL Open Font License 1.1.</p>
   </footer>
