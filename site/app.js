@@ -112,7 +112,7 @@
   // The marks (header and badge) and the "Get it" flower
   fillFlowers(document);
 
-  // ---- The story: one phone, real screens, driven by scroll. The hero is the first of them. ----
+  // ---- The story: one phone, real recordings, driven by scroll. The hero is the first of them. ----
   var screen = document.getElementById("jscreen");
   var journey = document.getElementById("journey");
   var progress = document.getElementById("progress");
@@ -149,7 +149,161 @@
     var ticks = document.querySelectorAll("#rail button"); // one per beat, plus the download
     var current = -1, tick = -1, introRunning = false, introTimers = [];
 
+    // ---- The demos --------------------------------------------------------------------------
+    // Each beat after the splash holds a still image and a short recording of the real app. The page
+    // will not scroll past a beat until its recording has played to the end. The way out is always
+    // there: the Image switch, or the download links. Reduced motion shows stills and never locks.
+    var player = document.getElementById("player");
+    var pp = document.getElementById("pp");
+    var hint = document.getElementById("hint");
+    var fill = document.getElementById("fill");
+    var mVideo = document.getElementById("m-video");
+    var mImage = document.getElementById("m-image");
+    var vids = [], done = [], mode = reduce ? "image" : "video";
+    var lockOn = !reduce, skipAll = location.hash === "#get", viewHeld = false, nudgeTimer = 0, lastFill = -1;
+
+    layers.forEach(function (layer, k) {
+      var v = layer.querySelector("video");
+      vids[k] = v;
+      done[k] = !v; // the splash has nothing to watch
+      if (!v) return;
+      v.addEventListener("loadeddata", function () { v.classList.add("ready"); });
+      if (v.readyState >= 2) v.classList.add("ready");
+      v.addEventListener("ended", function () { done[k] = true; ui(); markLocked(); });
+      v.addEventListener("play", ui);
+      v.addEventListener("pause", ui);
+    });
+
+    function play(v, k) {
+      var p = v.play();
+      // If the browser refuses to autoplay (or cannot play the file), nobody is held back by it.
+      if (p && p.catch) p.catch(function (e) { if (e && e.name === "AbortError") return; done[k] = true; ui(); markLocked(); });
+    }
+
+    // The first beat whose demo has not been seen, or -1 when nothing is locked
+    function firstUnseen() {
+      if (skipAll || !lockOn) return -1;
+      for (var k = 1; k < count; k++) if (!done[k]) return k;
+      return -1;
+    }
+    // The furthest scroll position the page allows: the end of that beat
+    function limitY() {
+      var s = firstUnseen();
+      if (s < 0) return Infinity;
+      var top = journey.getBoundingClientRect().top + scrollY;
+      return top + ((s + 1) / count) * (journey.offsetHeight - innerHeight) - 2;
+    }
+    function markLocked() {
+      var s = firstUnseen();
+      for (var q = 0; q < ticks.length; q++) ticks[q].classList.toggle("locked", s >= 0 && q > s);
+    }
+    function nudge() {
+      clearTimeout(nudgeTimer);
+      if (!player.classList.contains("nudge")) player.classList.add("nudge");
+      nudgeTimer = setTimeout(function () { player.classList.remove("nudge"); }, 600);
+    }
+
+    function ui() {
+      var v = vids[current];
+      var locked = !!v && lockOn && !skipAll && !done[current];
+      var st = !v ? "off" : mode === "image" ? "image" : v.ended ? "ended" : v.paused ? "paused" : "playing";
+      player.setAttribute("data-state", st);
+      player.classList.toggle("locked", locked);
+      pp.disabled = st === "image" || st === "off";
+      pp.setAttribute("aria-label", st === "playing" ? "Pause the demo" : st === "ended" ? "Replay the demo" : "Play the demo");
+      hint.textContent = locked ? (st === "paused" ? "Play to continue" : "Watch to continue") : "Scroll to continue";
+    }
+
+    function enter(k) {
+      var v = vids[k];
+      if (v) {
+        if (mode === "image") { done[k] = true; v.pause(); }
+        else { v.currentTime = 0; play(v, k); }
+      }
+      ui();
+      markLocked();
+    }
+
+    function setMode(m) {
+      mode = m;
+      journey.setAttribute("data-mode", m);
+      mVideo.setAttribute("aria-pressed", m === "video");
+      mImage.setAttribute("aria-pressed", m === "image");
+      var v = vids[current];
+      if (v && current >= 0) {
+        if (m === "image") { v.pause(); done[current] = true; }
+        else { v.currentTime = 0; play(v, current); }
+      }
+      ui();
+      markLocked();
+    }
+    mVideo.addEventListener("click", function () { if (mode !== "video") setMode("video"); });
+    mImage.addEventListener("click", function () { if (mode !== "image") setMode("image"); });
+    setMode(mode);
+
+    pp.addEventListener("click", function () {
+      var v = vids[current];
+      if (!v || mode === "image") return;
+      if (v.ended) { v.currentTime = 0; play(v, current); }
+      else if (v.paused) play(v, current);
+      else v.pause();
+    });
+
+    // The bar under the phone fills as the recording plays
+    (function loop() {
+      var v = vids[current], f = v && mode === "video" && v.duration ? Math.min(1, v.currentTime / v.duration) : 0;
+      if (f !== lastFill) { lastFill = f; fill.style.transform = "scaleX(" + f + ")"; }
+      requestAnimationFrame(loop);
+    })();
+
+    // A recording rests while the tab or the stage is out of sight, and carries on when it is back
+    function hold(away) {
+      var v = vids[current];
+      if (!v) return;
+      if (away) { if (!v.paused) { v.pause(); viewHeld = true; } }
+      else if (viewHeld) { viewHeld = false; if (!v.ended && mode === "video") play(v, current); }
+    }
+    document.addEventListener("visibilitychange", function () { hold(document.hidden); });
+
+    // The lock: wheel, keys and touch stop at the end of the beat; anything else (a scrollbar drag,
+    // a restored position) is put back by sync().
+    addEventListener("wheel", function (e) {
+      if (e.ctrlKey || e.deltaY <= 0) return;
+      var lim = limitY();
+      if (lim === Infinity) return;
+      var dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * innerHeight : e.deltaY;
+      if (scrollY + dy >= lim) {
+        e.preventDefault();
+        if (scrollY < lim - 1) scrollTo({ top: lim, behavior: "instant" });
+        nudge();
+      }
+    }, { passive: false });
+    addEventListener("keydown", function (e) {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      var t = e.target;
+      if (t && t.closest && t.closest("a, button, input, select, textarea, [contenteditable]")) return;
+      if (!(e.key === "PageDown" || e.key === "ArrowDown" || e.key === "End" || (e.key === " " && !e.shiftKey))) return;
+      var lim = limitY();
+      if (lim !== Infinity && scrollY >= lim - 1) { e.preventDefault(); nudge(); }
+    });
+    // The download links are the way out of the whole thing
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest('a[href="#get"]');
+      if (a) { skipAll = true; ui(); markLocked(); }
+    });
+
+    // The height of the headline now showing; the app mark sits just above it (see .badge in style.css)
+    var left = journey.querySelector(".left");
+    function measure() {
+      var w = words[current];
+      if (w && left) left.style.setProperty("--wh", w.offsetHeight + "px");
+    }
+    addEventListener("resize", measure);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(measure);
+
     var sync = function () {
+      var lim = limitY();
+      if (scrollY > lim + 1) { scrollTo({ top: lim, behavior: "instant" }); nudge(); }
       var r = journey.getBoundingClientRect();
       var span = r.height - innerHeight;
       var p = Math.min(0.999, Math.max(0, -r.top / span));
@@ -159,33 +313,35 @@
         tick = t;
         for (var q = 0; q < ticks.length; q++) ticks[q].classList.toggle("on", q === t);
       }
+      hold(r.bottom < innerHeight * 0.55 || document.hidden);
       if (i === current) return;
       var was = current;
       current = i;
       journey.setAttribute("data-step", i);
+      measure();
       for (var k = 0; k < count; k++) {
         var on = k === i;
         layers[k].classList.toggle("on", on);
         words[k].classList.toggle("on", on);
         if (sides[k]) sides[k].classList.toggle("on", on);
-        // A video in place of a screenshot plays while its beat shows, and starts again next time.
-        if (layers[k].tagName === "VIDEO") {
-          if (on) { layers[k].currentTime = 0; var pl = layers[k].play(); if (pl && pl.catch) pl.catch(function () {}); }
-          else layers[k].pause();
-        }
+        if (!on && vids[k]) vids[k].pause();
       }
-      phonewrap.classList.toggle("ringing", i === 2); // the phone buzzes while the alarm rings
+      viewHeld = false;
+      enter(i); // its recording starts from the beginning each time
+      phonewrap.classList.toggle("ringing", i === 3); // the phone buzzes while the alarm rings
       if (i === 0 && was > 0 && !introRunning) splash.bloom(); // back at the start: the logo blooms again
     };
     addEventListener("scroll", sync, { passive: true });
     addEventListener("resize", sync);
 
-    // The rail: click a tick to go to that beat (the last one is the download).
+    // The rail: click a tick to go to that beat. Later beats wait for the demos before them; the last tick is the download.
     ticks.forEach(function (b) {
       b.addEventListener("click", function () {
         var i = +b.getAttribute("data-i");
         var behavior = reduce ? "auto" : "smooth";
-        if (i >= count) { getSection.scrollIntoView({ behavior: behavior }); return; }
+        if (i >= count) { skipAll = true; ui(); markLocked(); getSection.scrollIntoView({ behavior: behavior }); return; }
+        var s = firstUnseen();
+        if (s >= 0 && i > s) { i = s; nudge(); }
         var top = journey.getBoundingClientRect().top + scrollY;
         var span = journey.offsetHeight - innerHeight;
         scrollTo({ top: i === 0 ? 0 : top + ((i + 0.5) / count) * span, behavior: behavior });

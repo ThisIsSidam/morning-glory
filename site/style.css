@@ -86,11 +86,12 @@ a { color: var(--p); text-underline-offset: 3px; }
 .progress { position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 40; transform-origin: 0 50%; transform: scaleX(0); background: linear-gradient(90deg, var(--pc), var(--p)); box-shadow: 0 0 12px color-mix(in srgb, var(--p) 55%, transparent); pointer-events: none; }
 .rail { position: fixed; left: clamp(12px, 1.8vw, 28px); top: 50%; transform: translateY(-50%); z-index: 20; display: grid; gap: 2px; }
 .no-js .rail { display: none; }
-.rail button { position: relative; display: block; width: 40px; height: 22px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.rail button { font: inherit; position: relative; display: block; width: 40px; height: 22px; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .rail button::before { content: ""; position: absolute; left: 0; top: 50%; width: 14px; height: 2px; margin-top: -1px; border-radius: 2px; background: var(--line); transition: width .35s cubic-bezier(.3, 1.4, .5, 1), background .3s, box-shadow .3s; }
 .rail button:hover::before { background: var(--outline); }
+.rail button.locked::before { opacity: .4; }
 .rail button.on::before { width: 30px; background: var(--p); box-shadow: 0 0 10px color-mix(in srgb, var(--p) 55%, transparent); }
-.rail button span { position: absolute; left: 42px; top: 50%; transform: translate(-6px, -50%); opacity: 0; font-size: .82rem; letter-spacing: .08em; color: var(--mute); white-space: nowrap; pointer-events: none; transition: opacity .2s, transform .2s; }
+.rail button span { font-family: inherit; position: absolute; left: 42px; top: 50%; transform: translate(-6px, -50%); opacity: 0; font-size: .82rem; letter-spacing: .08em; color: var(--mute); white-space: nowrap; pointer-events: none; transition: opacity .2s, transform .2s; }
 .rail button:hover span, .rail button:focus-visible span { opacity: 1; transform: translate(0, -50%); }
 
 h1 { font-size: clamp(2.9rem, 5.4vw, 4.9rem); font-weight: 600; line-height: 1; letter-spacing: .01em; }
@@ -99,8 +100,8 @@ h2 { font-size: clamp(2.6rem, 6vw, 4.6rem); font-weight: 600; line-height: 1.05;
 .sub { color: var(--mute); font-size: 1.3rem; line-height: 1.45; max-width: 30ch; margin: 16px 0 0; text-wrap: balance; }
 
 /* One pinned stage from the first screen: the phone in the middle, words on both sides, all changing as you scroll */
-.journey { height: 640vh; position: relative; }
-.pin { position: sticky; top: 0; height: 100vh; height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: clamp(28px, 4.5vw, 80px); max-width: 1500px; margin: 0 auto; padding: 72px clamp(56px, 5vw, 80px) 0; }
+.journey { height: 880vh; position: relative; }
+.pin { position: sticky; top: 0; height: 100vh; height: 100dvh; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: clamp(28px, 4.5vw, 80px); max-width: 1500px; margin: 0 auto; padding: 72px clamp(56px, 5vw, 80px) 60px; }
 
 /* Left: the app mark, and the headline of the moment */
 .left, .side { position: relative; z-index: 2; }
@@ -143,10 +144,19 @@ h2 { font-size: clamp(2.6rem, 6vw, 4.6rem); font-weight: 600; line-height: 1.05;
 .journey.intro .badge { opacity: 0; transform: scale(.7); }
 .badge { transition: opacity .6s ease, transform .6s cubic-bezier(.3, 1.4, .5, 1); }
 
+/* Wide screens: the headline block sits on the phone's middle line, level with the tiles on the other side,
+   and the app mark rides just above it. --wh is the height of the headline now showing (set in app.js). */
+@media (min-width: 1000px) {
+  .left { align-self: stretch; display: block; }
+  .words { position: absolute; inset: 0; display: block; }
+  .w { position: absolute; left: 50%; top: 50%; width: max-content; max-width: 100%; translate: -50% -50%; }
+  .badge { position: absolute; left: 50%; top: max(0px, calc(50% - var(--wh, 160px) / 2 - 82px)); margin-left: -30px; transition: top .6s cubic-bezier(.3, 1.2, .5, 1), opacity .6s ease, transform .6s cubic-bezier(.3, 1.4, .5, 1); }
+}
+
 .journey.snap .w, .journey.snap .s, .journey.snap .tile, .journey.snap .layer, .journey.snap .badge { transition: none !important; }
 
 /* The phone, its flower and the rings that pulse while it rings */
-.phonewrap { --w: min(290px, 39vh); position: relative; display: grid; place-items: center; }
+.phonewrap { --w: min(290px, calc((100vh - 250px) / 2.12)); --w: min(290px, calc((100dvh - 250px) / 2.12)); position: relative; display: grid; place-items: center; }
 .phonewrap .bg { position: absolute; width: calc(var(--w) * 1.95); aspect-ratio: 1; opacity: .62; }
 .rings { position: absolute; inset: 0; display: grid; place-items: center; opacity: 0; transition: opacity .5s; pointer-events: none; }
 .ringing .rings { opacity: 1; }
@@ -160,7 +170,7 @@ h2 { font-size: clamp(2.6rem, 6vw, 4.6rem); font-weight: 600; line-height: 1.05;
   4%, 8%, 12%, 16%, 20% { transform: translateX(3px) rotate(1.1deg); }
 }
 
-/* The layers on the screen: the splash, then one screenshot (later one video) per beat */
+/* The layers on the screen: the splash, then per beat a still image with the recording over it */
 .layer { position: absolute; inset: 0; opacity: 0; transform: scale(1.035); transition: opacity .5s ease, transform .7s cubic-bezier(.2, .8, .2, 1); }
 .layer.on { opacity: 1; transform: none; }
 .splash { background: var(--bg); }
@@ -191,6 +201,8 @@ footer nav a:hover, .linkish:hover { color: var(--p); text-decoration: underline
 .linkish { padding: 0; border: 0; background: none; font: inherit; letter-spacing: inherit; cursor: pointer; }
 .no-js .linkish { display: none; }
 footer .legal { font-size: .8rem; max-width: 70ch; margin: 0 auto; }
+footer .legal a { color: inherit; text-underline-offset: 3px; }
+footer .legal a:hover { color: var(--p); }
 
 #toast { position: fixed; left: 50%; bottom: 28px; z-index: 50; transform: translate(-50%, 20px); opacity: 0; max-width: min(440px, calc(100% - 32px)); background: var(--inv); color: var(--on-inv); padding: 14px 24px; border-radius: 18px; box-shadow: 0 16px 40px -12px rgb(0 0 0 / .6); text-align: center; transition: .2s; pointer-events: none; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
@@ -210,18 +222,50 @@ footer .legal { font-size: .8rem; max-width: 70ch; margin: 0 auto; }
 .view { position: relative; overflow: hidden; }
 .view::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 6%; z-index: 1; background: linear-gradient(var(--bg), transparent); pointer-events: none; }
 .view::after { content: ""; position: absolute; left: 50%; bottom: 1.4%; width: 34%; height: calc(var(--w, 260px) * .014); transform: translateX(-50%); border-radius: 99px; background: var(--ink); opacity: .55; z-index: 1; }
-.view .layer { width: 100%; height: 100%; display: block; object-fit: cover; }
+.view .layer { width: 100%; height: 100%; display: block; }
+.clip img, .clip video { position: absolute; inset: 0; width: 100%; height: 100%; display: block; object-fit: cover; }
+.clip video { opacity: 0; transition: opacity .25s ease; } /* appears once it has a frame to show, and only in video mode */
+.journey[data-mode="video"] .clip video.ready { opacity: 1; }
+
+/* Controls for the recording: pause or replay, how far along it is, and video or image */
+.player { --pw: min(380px, calc(100vw - 32px)); position: absolute; left: 50%; top: calc(100% + 22px); z-index: 3; width: var(--pw); margin-left: calc(var(--pw) / -2); display: flex; align-items: center; gap: 10px; padding: 6px; border-radius: 999px; background: color-mix(in srgb, var(--high) 82%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 45%, transparent), 0 18px 40px -20px rgb(0 0 0 / .7); transition: opacity .4s ease, visibility 0s; }
+.journey[data-step="0"] .player, .journey.intro .player { opacity: 0; visibility: hidden; pointer-events: none; transition-delay: 0s, .4s; }
+.pp { flex: none; width: 42px; height: 42px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--pc); color: var(--on-pc); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .2s cubic-bezier(.3, 1.4, .5, 1), background .2s, opacity .2s; }
+.pp:hover { background: color-mix(in srgb, var(--pc) 80%, var(--p)); }
+.pp:active { transform: scale(.9); }
+.pp:disabled { opacity: .4; cursor: default; pointer-events: none; }
+.pp svg { grid-area: 1 / 1; width: 20px; height: 20px; display: none; }
+.player[data-state="playing"] .i-pause, .player[data-state="paused"] .i-play, .player[data-state="image"] .i-play, .player[data-state="ended"] .i-replay { display: block; }
+.prog { flex: 1; min-width: 0; display: grid; gap: 7px; padding: 0 2px; }
+.hint { margin: 0; font-size: .76rem; line-height: 1; letter-spacing: .04em; color: var(--mute); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color .25s; }
+.player.locked .hint { color: var(--p); }
+.track { height: 4px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--line) 70%, transparent); transition: opacity .25s; }
+.track i { display: block; height: 100%; border-radius: 4px; background: var(--p); transform-origin: 0 50%; transform: scaleX(0); }
+.player[data-state="image"] .track { opacity: .35; }
+.seg { flex: none; display: flex; padding: 3px; border-radius: 999px; background: color-mix(in srgb, var(--lowest) 70%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--line) 50%, transparent); }
+.seg button { display: flex; align-items: center; gap: 6px; height: 36px; padding: 0 13px 0 10px; border: 0; border-radius: 999px; background: transparent; color: var(--mute); font: inherit; font-size: .82rem; font-weight: 600; letter-spacing: .04em; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background .25s, color .25s; }
+.seg button svg { width: 17px; height: 17px; flex: none; }
+.seg button:hover { color: var(--ink); }
+.seg button[aria-pressed="true"] { background: var(--pc); color: var(--on-pc); }
+.player :focus-visible { outline-offset: 2px; border-radius: 999px; }
+/* pressing on while the demo is still running: the bar shakes to say why nothing moved */
+.player.nudge { animation: nope .45s ease; }
+.player.nudge .hint { color: var(--ink); }
+@keyframes nope { 0%, 100% { transform: none; } 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 
 /* No JavaScript: the beats simply read down the page */
 .no-js .journey { height: auto; }
 .no-js .pin { position: static; height: auto; display: block; padding-block: 100px 60px; }
 .no-js .words { gap: 44px; }
-.no-js .w { grid-area: auto; opacity: 1; visibility: visible; transform: none; filter: none; }
+.no-js .left { display: grid; }
+.no-js .words { position: static; display: grid; }
+.no-js .badge { position: static; margin: 0; }
+.no-js .w { position: static; translate: none; width: auto; grid-area: auto; opacity: 1; visibility: visible; transform: none; filter: none; }
 .no-js .phonewrap, .no-js .side, .no-js .cue { display: none; }
 
 @media (max-width: 999px) {
   body { font-size: 17px; }
-  .pin { grid-template-columns: 1fr; align-content: center; gap: 0; padding: 66px 20px 24px; }
+  .pin { grid-template-columns: 1fr; align-content: center; gap: 0; padding: 66px 20px 84px; }
   .side, .rail { display: none; }
   .left { gap: 12px; }
   .badge { width: 46px; height: 46px; border-radius: 14px; }
@@ -239,11 +283,17 @@ footer .legal { font-size: .8rem; max-width: 70ch; margin: 0 auto; }
   .top { height: 60px; }
   .getbg { right: -220px; bottom: -240px; width: 520px; height: 520px; }
   /* the phone takes whatever height the words leave */
-  .phonewrap { --w: clamp(104px, calc((100dvh - 350px) / 2.12), 200px); margin-top: 12px; }
+  .phonewrap { --w: clamp(104px, calc((100vh - 440px) / 2.12), 200px); --w: clamp(104px, calc((100dvh - 440px) / 2.12), 200px); margin-top: 12px; }
+  .player { top: calc(100% + 16px); }
   .cue { display: none; }
   .get .in { grid-template-columns: 1fr; gap: 40px; padding: 80px 24px; justify-items: center; text-align: center; }
   .getcopy .sub { margin-left: auto; }
   .get .row { justify-content: center; }
+}
+
+@media (max-width: 400px) {
+  .seg button { padding: 0 10px; }
+  .seg button span { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {
